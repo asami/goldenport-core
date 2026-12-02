@@ -2,7 +2,7 @@ package org.goldenport
 
 import cats.data.NonEmptyVector
 import java.time.Instant
-import org.goldenport.datatype.Identifier
+import org.goldenport.datatype.{Identifier, IdentifierBase}
 import org.goldenport.record.Record
 import org.goldenport.error.DetailCode
 import org.goldenport.conclusion.{Interpretation, Disposition}
@@ -27,7 +27,8 @@ import org.goldenport.http.HttpRequest
  *  version Apr. 14, 2026
  *  version May. 11, 2026
  *  version Aug. 10, 2026
- * @version Oct. 19, 2026
+ * version Oct. 19, 2026
+ * @version Nov. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 final class Conclusion private (
@@ -586,7 +587,9 @@ object Conclusion {
       Disposition.fix
     )
 
-  def entityNotFound(id: Identifier): Conclusion =
+  def entityNotFound(id: Identifier): Conclusion = entityNotFound(id: IdentifierBase)
+
+  def entityNotFound(id: IdentifierBase): Conclusion =
     Conclusion(
       Status(),
       Observation.entityNotFound(id),

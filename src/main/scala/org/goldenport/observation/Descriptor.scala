@@ -5,7 +5,7 @@ import cats.implicits._
 import cats.data.NonEmptyVector
 import java.net.URI
 import org.goldenport.text.Presentable
-import org.goldenport.datatype.Identifier
+import org.goldenport.datatype.{Identifier, IdentifierBase}
 import org.goldenport.id.UniversalId
 import org.goldenport.record.Record
 import org.goldenport.schema.DataType
@@ -23,7 +23,8 @@ import org.goldenport.util.StringUtils
  *  version Feb. 25, 2026
  *  version Mar. 13, 2026
  *  version Apr. 29, 2026
- * @version Aug. 10, 2026
+ * version Aug. 10, 2026
+ * @version Nov. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 case class Descriptor(
@@ -226,8 +227,9 @@ object Descriptor {
       def toRecord: Record = Record.data("id" -> id)
     }
     object Id {
-      def apply(id: UniversalId): Id = Id(id.print)
-      def apply(id: Identifier): Id = Id(id.print)
+      def apply(id: UniversalId): Id = apply(id: IdentifierBase)
+      def apply(id: Identifier): Id = apply(id: IdentifierBase)
+      def apply(id: IdentifierBase): Id = Id(id.print)
     }
 
     case class Name(name: String) extends Facet {

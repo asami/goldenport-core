@@ -4,7 +4,7 @@ import java.time.{Clock, Instant, ZoneOffset}
 import java.time.format.DateTimeFormatter
 // import org.goldenport.text.Presentable
 import org.goldenport.Consequence
-import org.goldenport.datatype.Identifier
+import org.goldenport.datatype.IdentifierBase
 
 /*
  * @since   Dec. 31, 2025
@@ -13,7 +13,8 @@ import org.goldenport.datatype.Identifier
  *  version Feb. 25, 2026
  *  version Mar. 31, 2026
  *  version Apr.  8, 2026
- * @version Apr. 14, 2026
+ * version Apr. 14, 2026
+ * @version Nov. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 /**
@@ -67,7 +68,8 @@ import org.goldenport.datatype.Identifier
  *  version Jan. 20, 2026
  *  version Feb. 25, 2026
  *  version Mar. 30, 2026
- * @version Mar. 31, 2026
+ * version Mar. 31, 2026
+ * @version Nov. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 abstract class UniversalId protected (
@@ -77,7 +79,7 @@ abstract class UniversalId protected (
   subkind: Option[String],
   timestamp: Option[Instant],
   entropy: Option[String]
-) extends Identifier {
+) extends IdentifierBase() {
   import UniversalId._
 
   // Auxiliary constructor for backward compatibility

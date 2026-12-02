@@ -4,7 +4,7 @@ import cats.data.NonEmptyVector
 import java.time.Instant
 import org.goldenport.record.Record
 import org.goldenport.text.Presentable
-import org.goldenport.datatype.Identifier
+import org.goldenport.datatype.{Identifier, IdentifierBase}
 import org.goldenport.id.UniversalId
 import org.goldenport.http.HttpRequest
 import org.goldenport.observation.Phenomenon
@@ -49,7 +49,8 @@ import org.goldenport.util.SmEnum
  *  version Apr. 14, 2026
  *  version May. 11, 2026
  *  version Aug. 10, 2026
- * @version Oct. 18, 2026
+ * version Oct. 18, 2026
+ * @version Nov. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 case class Observation(
@@ -322,7 +323,9 @@ object Observation {
     Descriptor.Facet.Name(name) +: facets
   )
 
-  def entityNotFound(id: Identifier): Observation = failure(
+  def entityNotFound(id: Identifier): Observation = entityNotFound(id: IdentifierBase)
+
+  def entityNotFound(id: IdentifierBase): Observation = failure(
     Taxonomy.entityNotFound,
     Descriptor.Facet.Id(id)
   )

@@ -13,17 +13,17 @@ import org.goldenport.convert.ValueReader
  *  version Jul. 23, 2025
  *  version Nov. 19, 2025
  *  version Feb. 19, 2026
- * @version Apr. 14, 2026
+ * @version Nov. 30, 2026
  * @author  ASAMI, Tomoharu
  */
-abstract class Identifier() extends StringDataType() {
+abstract class Identifier() extends IdentifierBase() {
   import Identifier._
 
   def value: String
 
-  protected def length_min: Int = LENGTH_MIN
-  protected def length_max: Int = LENGTH_MAX
-  protected final def is_valid(s: String): Boolean = validate_identifier(s)
+  override protected def length_min: Int = LENGTH_MIN
+  override protected def length_max: Int = LENGTH_MAX
+  override protected final def is_valid(s: String): Boolean = validate_identifier(s)
 }
 
 object Identifier {

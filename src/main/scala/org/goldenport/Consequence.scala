@@ -7,7 +7,7 @@ import scala.util.control.NonFatal
 import org.goldenport.consequence.Failures
 import org.goldenport.consequence.SourcePositionMacro
 import org.goldenport.text.Presentable
-import org.goldenport.datatype.Identifier
+import org.goldenport.datatype.IdentifierBase
 import org.goldenport.record.Record
 import org.goldenport.schema.DataType
 import org.goldenport.schema.Constraint
@@ -57,7 +57,8 @@ import org.goldenport.id.UniversalId
  *  version Apr. 29, 2026
  *  version May. 11, 2026
  *  version Jul.  5, 2026
- * @version Aug. 10, 2026
+ * version Aug. 10, 2026
+ * @version Nov. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 sealed trait Consequence[+T] extends Presentable {
@@ -726,7 +727,7 @@ object Consequence {
 
   inline def successOrEntityNotFound[T](
     entity: Option[T]
-  )(id: Identifier): Consequence[T] =
+  )(id: IdentifierBase): Consequence[T] =
     entity match {
       case Some(s) => Consequence.success(s)
       case None => Failures.fail(Conclusion.entityNotFound(id))
