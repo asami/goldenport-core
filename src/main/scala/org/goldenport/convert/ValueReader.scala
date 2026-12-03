@@ -8,6 +8,7 @@ import cats.data.NonEmptyVector
 
 import org.goldenport.Consequence
 import org.goldenport.bag.{Bag, BinaryBag, TextBag}
+import org.goldenport.configuration.ConfigurationValue
 import org.goldenport.context.ExecutionContext
 import org.goldenport.datatype.Urn
 import org.goldenport.record.Record
@@ -18,13 +19,17 @@ import org.goldenport.schema.*
  *  version Feb. 19, 2026
  *  version Apr. 11, 2026
  *  version Jul. 16, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec.  3, 2026
  * @author  ASAMI, Tomoharu
  */
 trait ValueReader[T] {
   def read(value: Any): Option[T] = readC(value).toOption
   def readC(value: Any): Consequence[T]
   def readContextC(value: Any)(using ExecutionContext): Consequence[T] = readC(value)
+
+  private[goldenport] def readConfiguration(value: ConfigurationValue, ordinary: => Any): Option[T] =
+    read(ordinary)
 
 }
 
@@ -99,6 +104,26 @@ object ValueReader {
 
   given ValueReader[Record] with {
     override def readC(value: Any): Consequence[Record] = XSemiStructuredData.normalizer.normalize(value)
+
+    override private[goldenport] def readConfiguration(
+      value: ConfigurationValue,
+      ordinary: => Any
+    ): Option[Record] = value match {
+      case obj: ConfigurationValue.ObjectValue => read(_configuration_json(obj))
+      case _ => super.readConfiguration(value, ordinary)
+    }
+  }
+
+  private def _configuration_json(value: ConfigurationValue): Json = value match {
+    case ConfigurationValue.StringValue(text) => Json.fromString(text)
+    case ConfigurationValue.NumberValue(number) => Json.fromBigDecimal(number)
+    case ConfigurationValue.BooleanValue(flag) => Json.fromBoolean(flag)
+    case ConfigurationValue.ListValue(values) => Json.fromValues(values.map(_configuration_json))
+    case ConfigurationValue.ObjectValue(values) =>
+      Json.fromFields(values.toVector.sortBy(_._1).map { case (key, entry) =>
+        key -> _configuration_json(entry)
+      })
+    case ConfigurationValue.NullValue => Json.Null
   }
 
   given ValueReader[Any] with {
