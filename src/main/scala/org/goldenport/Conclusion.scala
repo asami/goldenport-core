@@ -346,6 +346,44 @@ object Conclusion {
     combined.copy(observation = combined.observation.withSeverity(maxseverity))
   }
 
+  // Recovery links causes without promoting the returned failure's severity.
+  // Inspect the actual links: causes deliberately copies linked conclusions.
+  private[goldenport] def _preserve_recovery_history(
+    original: Conclusion,
+    recovered: Conclusion
+  ): Conclusion = {
+    import scala.language.strictEquality
+
+    val originalchain = _causal_chain(original)
+    val recoveredchain = _causal_chain(recovered)
+    if (originalchain.forall(x => recoveredchain.exists(_ eq x)))
+      recovered
+    else {
+      // Keep original order, then recovery order, sharing only identical nodes.
+      // A returned ancestor must move to the end to remain the outer failure.
+      val retained = originalchain.filterNot(_ eq recovered) ++
+        recoveredchain.filter(x => (x eq recovered) || !originalchain.exists(_ eq x))
+      val first = retained.head
+      val oldest = if (first.previous.isEmpty) first else first.copy(previous = None)
+      retained.tail.foldLeft(oldest) { (previous, current) =>
+        if (current.previous.exists(_ eq previous)) current
+        else current.copy(previous = Some(previous))
+      }
+    }
+  }
+
+  private def _causal_chain(conclusion: Conclusion): Vector[Conclusion] = {
+    import scala.language.strictEquality
+
+    @scala.annotation.tailrec
+    def _loop_(current: Conclusion, acc: Vector[Conclusion]): Vector[Conclusion] =
+      current.previous match {
+        case Some(previous) => _loop_(previous, current +: acc)
+        case None => current +: acc
+      }
+    _loop_(conclusion, Vector.empty)
+  }
+
   private def _make_observation(
     taxonomy: Taxonomy,
     cause: Cause,

@@ -62,6 +62,8 @@ import org.goldenport.id.UniversalId
  * @author  ASAMI, Tomoharu
  */
 sealed trait Consequence[+T] extends Presentable {
+  import scala.language.strictEquality
+
   def isSuccess: Boolean = this match {
     case Consequence.Success(_) => true
     case Consequence.Failure(_) => false
@@ -134,7 +136,11 @@ sealed trait Consequence[+T] extends Presentable {
     c: Conclusion => Consequence[U]
   ): Consequence[U]
 
+  /** Recovers a failure, retaining its causal history if recovery also fails. */
   def recoverWith[U >: T](f: Conclusion => Consequence[U]): Consequence[U]
+
+  /** Recovers a failure, explicitly replacing its conclusion on failed recovery. */
+  def recoverWithReplacingConclusion[U >: T](f: Conclusion => Consequence[U]): Consequence[U]
 
   def recover[U >: T](f: Conclusion => U): Consequence[U]
 
@@ -175,6 +181,8 @@ object Consequence {
   case class Success[+T](
     result: T
   ) extends Consequence[T] {
+    import scala.language.strictEquality
+
     def get: Option[T] = Some(result)
 
     def TAKE = result
@@ -187,6 +195,8 @@ object Consequence {
     def leftMap(f: Conclusion => Conclusion): Consequence[T] = this
 
     def recoverWith[U >: T](f: Conclusion => Consequence[U]): Consequence[U] = this
+
+    def recoverWithReplacingConclusion[U >: T](f: Conclusion => Consequence[U]): Consequence[U] = this
 
     def recover[U >: T](f: Conclusion => U): Consequence[U] = this
 
@@ -204,6 +214,8 @@ object Consequence {
   }
 
   case class Failure[+T](conclusion: Conclusion) extends Consequence[T] {
+    import scala.language.strictEquality
+
     def get: Option[T] = None
 
     def TAKE = RAISEC
@@ -217,6 +229,11 @@ object Consequence {
       Consequence.Failure(f(conclusion))
 
     def recoverWith[U >: T](f: Conclusion => Consequence[U]): Consequence[U] =
+      Consequence.run(f(conclusion)).leftMap { recovered =>
+        Conclusion._preserve_recovery_history(conclusion, recovered)
+      }
+
+    def recoverWithReplacingConclusion[U >: T](f: Conclusion => Consequence[U]): Consequence[U] =
       Consequence.run(f(conclusion))
 
     def recover[U >: T](f: Conclusion => U): Consequence[U] =
