@@ -11,7 +11,7 @@ lazy val root = project
   .settings(
     organization := "org.goldenport",
     name := "goldenport-core",
-    version := "0.4.3-SNAPSHOT",
+    version := "0.4.3",
 
     scalaVersion := scala3Version,
     Compile / scalacOptions ++= Seq("-release:17", "-deprecation"),
