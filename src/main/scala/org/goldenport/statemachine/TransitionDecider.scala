@@ -1,6 +1,11 @@
 package org.goldenport.statemachine
 
 import org.goldenport.Consequence
+import org.goldenport.observation.Cause
+import org.goldenport.observation.Taxonomy
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
+import org.goldenport.schema.ValueRange
 
 /*
  * @since   May. 20, 2025
@@ -48,17 +53,35 @@ object TransitionDecider {
     val duplicatecandidateorder = duplicateorder.distinct.size != duplicateorder.size
 
     if (missing)
-      Consequence.operationInvalid("canonical transition requires an explicit identity and declaration order")
+      Consequence.fail(
+        Taxonomy.operationInvalid,
+        Cause.structured(Vector(Descriptor.Facet.FieldPath("transition.identity"), Descriptor.Facet.Deviation(DeviationKind.Absent)))
+      )
     else if (mixedmachine)
-      Consequence.operationInvalid("canonical transition set mixes StateMachine identities")
+      Consequence.fail(
+        Taxonomy.operationInvalid,
+        Cause.structured(Vector(Descriptor.Facet.FieldPath("transition.identity.machine"), Descriptor.Facet.Deviation(DeviationKind.Mismatch)))
+      )
     else if (duplicateidentity)
-      Consequence.operationInvalid("canonical transition identity is duplicated")
+      Consequence.fail(
+        Taxonomy.operationInvalid,
+        Cause.structured(Vector(Descriptor.Facet.FieldPath("transition.identity"), Descriptor.Facet.Deviation(DeviationKind.Duplicate)))
+      )
     else if (invalidpriority)
-      Consequence.operationInvalid("canonical transition priority must be non-negative")
+      Consequence.fail(
+        Taxonomy.operationInvalid,
+        Cause.structured(Vector(Descriptor.Facet.FieldPath("transition.priority"), Descriptor.Facet.Deviation(DeviationKind.BelowMinimum), Descriptor.Facet.Range(ValueRange.atLeast(0))))
+      )
     else if (invaliddeclarationorder)
-      Consequence.operationInvalid("canonical transition declaration order must be non-negative")
+      Consequence.fail(
+        Taxonomy.operationInvalid,
+        Cause.structured(Vector(Descriptor.Facet.FieldPath("transition.declarationOrder"), Descriptor.Facet.Deviation(DeviationKind.BelowMinimum), Descriptor.Facet.Range(ValueRange.atLeast(0))))
+      )
     else if (duplicatecandidateorder)
-      Consequence.operationInvalid("canonical transition candidate order is duplicated")
+      Consequence.fail(
+        Taxonomy.operationInvalid,
+        Cause.structured(Vector(Descriptor.Facet.FieldPath("transition.candidateOrder"), Descriptor.Facet.Deviation(DeviationKind.Duplicate)))
+      )
     else
       Consequence.success(values.sortBy(x => (x.priority, x.identity.get.declarationOrder)))
   }

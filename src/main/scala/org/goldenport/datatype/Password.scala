@@ -4,6 +4,8 @@ import scala.util.Try
 import io.circe.{Codec, Decoder, Encoder}
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Jul. 16, 2026
@@ -30,7 +32,10 @@ object Password {
 
   given ValueReader[Password] with
     def readC(value: Any): Consequence[Password] = Option(value) match
-      case None => Consequence.valueInvalid("Invalid Password value: null")
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name("Password"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case Some(password: Password) => Consequence.success(password)
       case Some(text: String) => create(text)
       case Some(other) => create(other.toString)

@@ -2,6 +2,8 @@ package org.goldenport.record
 
 import java.util.Locale
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   May. 26, 2026
@@ -77,10 +79,14 @@ object RecordKeyNaming {
       }
       .filter(_._2.lengthCompare(1) > 0)
     if (collisions.nonEmpty) {
-      val message = collisions.toVector.sortBy(_._1).map {
-        case (key, aliases) => s"$key: ${aliases.mkString(", ")}"
-      }.mkString("; ")
-      Consequence.argumentInvalid(s"Duplicate property aliases after canonical naming: $message")
+      val aliases = collisions.toVector.sortBy(_._1).map {
+        case (key, names) => key -> names.toVector
+      }
+      Consequence.argumentInvalid(
+        Descriptor.Facet.Name("property.alias"),
+        Descriptor.Facet.Deviation(DeviationKind.Duplicate),
+        Descriptor.Facet.Actual(Record.data(aliases*))
+      )
     } else {
       Consequence.success(Record(normalized.map {
         case (key, field) => field.copy(key = key)
@@ -100,10 +106,14 @@ object RecordKeyNaming {
       }
       .filter(_._2.lengthCompare(1) > 0)
     if (collisions.nonEmpty) {
-      val message = collisions.toVector.sortBy(_._1).map {
-        case (key, aliases) => s"$key: ${aliases.mkString(", ")}"
-      }.mkString("; ")
-      Consequence.argumentInvalid(s"Duplicate property aliases after canonical naming: $message")
+      val aliases = collisions.toVector.sortBy(_._1).map {
+        case (key, names) => key -> names.toVector
+      }
+      Consequence.argumentInvalid(
+        Descriptor.Facet.Name("property.alias"),
+        Descriptor.Facet.Deviation(DeviationKind.Duplicate),
+        Descriptor.Facet.Actual(Record.data(aliases*))
+      )
     } else {
       Consequence.success(Record(normalized.map {
         case (key, field) => field.copy(key = key)

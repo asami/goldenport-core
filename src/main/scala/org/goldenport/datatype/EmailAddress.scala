@@ -5,6 +5,7 @@ import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
 import org.goldenport.observation.{Descriptor, Taxonomy}
 import org.goldenport.schema.DataConfidentiality
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Jul. 15, 2026
@@ -36,7 +37,10 @@ object EmailAddress {
 
   given ValueReader[EmailAddress] with
     def readC(p: Any): Consequence[EmailAddress] = Option(p) match
-      case None => Consequence.valueInvalid("Invalid email address value: null")
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name("EmailAddress"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case Some(value) => value match
         case address: EmailAddress => Consequence.success(address)
         case s: String => parse(s)

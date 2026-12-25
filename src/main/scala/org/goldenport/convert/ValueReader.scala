@@ -13,6 +13,7 @@ import org.goldenport.context.ExecutionContext
 import org.goldenport.datatype.Urn
 import org.goldenport.record.Record
 import org.goldenport.schema.*
+import org.goldenport.observation.Descriptor
 
 /*
  * @since   Oct. 17, 2025
@@ -55,7 +56,10 @@ object ValueReader {
     private def _nonempty(values: Vector[A]): Consequence[NonEmptyVector[A]] =
       NonEmptyVector.fromVector(values) match {
         case Some(result) => Consequence.success(result)
-        case None => Consequence.valueInvalid("Expected a nonempty sequence for NonEmptyVector")
+        case None => Consequence.valueInvalid(
+          Descriptor.Facet.Name("NonEmptyVector"),
+          Descriptor.Facet.Deviation(DeviationKind.Empty)
+        )
       }
   }
 
@@ -65,7 +69,10 @@ object ValueReader {
         case record: Record => Consequence.run(decode(record))
         case other => summon[scala.reflect.ClassTag[A]].unapply(other) match {
           case Some(typed) => Consequence.success(typed)
-          case None => Consequence.valueInvalid("Expected an application Record or its typed value")
+          case None => Consequence.valueInvalid(
+            Descriptor.Facet.Name("Record"),
+            Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+          )
         }
       }
     }
@@ -88,13 +95,23 @@ object ValueReader {
       case Some(values) if !nonempty || values.nonEmpty =>
         Consequence.zipN(values.map { element =>
           if (java.util.Objects.isNull(element)) {
-            Consequence.valueInvalid(if (nonempty) "Null NonEmptyVector element" else "Null Vector element")
+            Consequence.valueInvalid(
+              Descriptor.Facet.Name(if (nonempty) "NonEmptyVector.element" else "Vector.element"),
+              Descriptor.Facet.Deviation(DeviationKind.Absent)
+            )
           } else {
             read(element)
           }
         }).map(_.toVector)
-      case _ => Consequence.valueInvalid(
-        if (nonempty) "Expected a nonempty sequence for NonEmptyVector" else "Expected a sequence for Vector")
+      case Some(_) => Consequence.valueInvalid(
+        Descriptor.Facet.Name("NonEmptyVector"),
+        Descriptor.Facet.Deviation(DeviationKind.Empty)
+      )
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name(if (nonempty) "NonEmptyVector" else "Vector"),
+        Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+        Descriptor.Facet.Expected("sequence")
+      )
     }
   }
 

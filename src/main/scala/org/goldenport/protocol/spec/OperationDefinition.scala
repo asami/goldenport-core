@@ -10,6 +10,8 @@ import org.goldenport.observation.{Cause, Descriptor, Taxonomy}
 import org.goldenport.protocol.Request
 import org.goldenport.protocol.operation.OperationRequest
 import org.goldenport.schema.{CanonicalDataType, Constraint, DataConfidentiality, IntegerDataType, Multiplicity, ValueDomain, XJson, XSemiStructuredData}
+import org.goldenport.schema.DeviationKind
+import org.goldenport.schema.ValueRange
 
 /*
  * @since   Oct.  6, 2018
@@ -105,7 +107,11 @@ abstract class OperationDefinition
             )
           )
         case ResolvedEmpty(_) => Consequence.argumentMissing(p.name)
-        case ResolvedMultiple(_, _) => Consequence.argumentInvalid(s"multiple values not allowed: ${p.name}")
+        case ResolvedMultiple(_, _) => Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument(p.name),
+          Descriptor.Facet.Deviation(DeviationKind.TooMany),
+          Descriptor.Facet.Range(ValueRange.atMost(1).copy(measure = ValueRange.Measure.Count))
+        )
       }
     }
 
@@ -123,7 +129,10 @@ abstract class OperationDefinition
   private def _parameter_definition(name: String): Consequence[ParameterDefinition] =
     specification.request.parameters.find(_.name == name) match {
       case Some(p) => Consequence.success(p)
-      case None => Consequence.argumentInvalid(s"parameter not defined: ${name}")
+      case None => Consequence.argumentInvalid(
+        Descriptor.Facet.Parameter.argument(name),
+        Descriptor.Facet.Reason("parameter-not-defined")
+      )
     }
 
   private def _is_required(p: ParameterDefinition): Boolean = p.multiplicity match {
@@ -202,13 +211,10 @@ abstract class OperationDefinition
   ): Consequence[Unit] = 
     constraints.headOption match {
       case Some(s) =>
-        val invalid =
-          constraints.exists { c =>
-            values.exists(v => c.validate(v).isLeft)
-          }
+        val deviations = constraints.flatMap(c => values.flatMap(c.deviation)).distinct
 
-        if (invalid)
-          Consequence.argumentConstraint(name, Confidential.protect(values, confidentiality), NonEmptyVector(s, constraints.tail))
+        if (deviations.nonEmpty)
+          Consequence.argumentConstraint(name, Confidential.protect(values, confidentiality), NonEmptyVector(s, constraints.tail), deviations)
         else
           Consequence.success(())
       case None => Consequence.success(())

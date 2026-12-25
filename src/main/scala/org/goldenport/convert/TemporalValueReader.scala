@@ -7,6 +7,7 @@ import org.goldenport.Consequence
 import org.goldenport.datatype.Confidential
 import org.goldenport.observation.{Descriptor, Taxonomy}
 import org.goldenport.context.ExecutionContext
+import org.goldenport.schema.DeviationKind
 
 /*
  * Context-required value reader for temporal types.
@@ -38,7 +39,10 @@ object TemporalValueReader:
         catch
           case e: DateTimeParseException => _parse_fail("Instant", s, e)
       case _ =>
-        Consequence.valueInvalid("Instant value is invalid")
+        Consequence.valueInvalid(
+          Descriptor.Facet.Name("Instant"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+        )
 
   given TemporalValueReader[LocalDate] with
     def read(v: Any)(using ec: ExecutionContext): Consequence[LocalDate] = v match
@@ -48,7 +52,10 @@ object TemporalValueReader:
         catch
           case e: DateTimeParseException => _parse_fail("LocalDate", s, e)
       case _ =>
-        Consequence.valueInvalid("LocalDate value is invalid")
+        Consequence.valueInvalid(
+          Descriptor.Facet.Name("LocalDate"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+        )
 
   given TemporalValueReader[LocalDateTime] with
     def read(v: Any)(using ec: ExecutionContext): Consequence[LocalDateTime] = v match
@@ -58,7 +65,10 @@ object TemporalValueReader:
         catch
           case e: DateTimeParseException => _parse_fail("LocalDateTime", s, e)
       case _ =>
-        Consequence.valueInvalid("LocalDateTime value is invalid")
+        Consequence.valueInvalid(
+          Descriptor.Facet.Name("LocalDateTime"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+        )
 
   given TemporalValueReader[ZonedDateTime] with
     def read(v: Any)(using ec: ExecutionContext): Consequence[ZonedDateTime] = v match
@@ -74,7 +84,10 @@ object TemporalValueReader:
         catch
           case e: DateTimeParseException => _parse_fail("ZonedDateTime", s, e)
       case _ =>
-        Consequence.valueInvalid("ZonedDateTime value is invalid")
+        Consequence.valueInvalid(
+          Descriptor.Facet.Name("ZonedDateTime"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+        )
 
   given TemporalValueReader[Duration] with
     def read(v: Any)(using ec: ExecutionContext): Consequence[Duration] = v match
@@ -84,5 +97,8 @@ object TemporalValueReader:
         catch
           case e: DateTimeParseException => _parse_fail("Duration", s, e)
       case _ =>
-        Consequence.valueInvalid("Duration value is invalid")
+        Consequence.valueInvalid(
+          Descriptor.Facet.Name("Duration"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+        )
 

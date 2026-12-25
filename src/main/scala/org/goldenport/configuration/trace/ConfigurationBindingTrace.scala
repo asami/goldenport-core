@@ -1,6 +1,8 @@
 package org.goldenport.configuration
 
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Aug.  3, 2026
@@ -52,14 +54,20 @@ final class ConfigurationBindingTrace[T] private (
     parameter: ConfigurationParameter[A]
   ): Consequence[Option[ConfigurationBindingExplanation[T]]] =
     if (parameter == null)
-      Consequence.configurationInvalid("configuration binding trace lookup parameter is required")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("binding.trace.parameter"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     else
       _explanations.get(parameter.id) match {
         case None => Consequence.success(None)
         case Some(explanation) if explanation.parameter.asInstanceOf[AnyRef] eq parameter.asInstanceOf[AnyRef] =>
           Consequence.success(Some(explanation))
         case Some(_) =>
-          Consequence.configurationInvalid("configuration binding trace lookup requires the original parameter witness")
+          Consequence.configurationInvalid(
+            Descriptor.Facet.FieldPath("binding.trace.parameter"),
+            Descriptor.Facet.Deviation(DeviationKind.Mismatch)
+          )
       }
 }
 
@@ -71,7 +79,10 @@ object ConfigurationBindingTrace {
     bindings: ConfigurationBindingCollection[T]
   ): Consequence[ConfigurationBindingTrace[T]] =
     if (bindings == null)
-      Consequence.configurationInvalid("configuration binding trace requires resolved bindings")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("binding.trace.bindings"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     else
       bindings._bindings_for_trace.sortBy(_.parameter.id.value).foldLeft(
         Consequence.success(Vector.empty[ConfigurationBindingExplanation[T]])

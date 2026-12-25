@@ -27,7 +27,7 @@ abstract class IntDataType() extends DataType() {
     value >= value_min && value_Min.fold(true)(_ <= value)
 
   protected final def is_valid_max: Boolean =
-    value >= value_max && value_Max.fold(true)(_ >= value)
+    value <= value_max && value_Max.fold(true)(_ >= value)
 
   protected final def is_valid_int(p: Int): Boolean =
     is_valid(p) && is_Valid(p).getOrElse(true)

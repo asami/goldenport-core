@@ -5,6 +5,7 @@ import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
 import org.goldenport.observation.{Descriptor, Taxonomy}
 import org.goldenport.schema.DataConfidentiality
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Jul. 15, 2026
@@ -35,7 +36,10 @@ object PhoneNumber {
 
   given ValueReader[PhoneNumber] with
     def readC(p: Any): Consequence[PhoneNumber] = Option(p) match
-      case None => Consequence.valueInvalid("Invalid phone number value: null")
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name("PhoneNumber"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case Some(value) => value match
         case number: PhoneNumber => Consequence.success(number)
         case s: String => parse(s)

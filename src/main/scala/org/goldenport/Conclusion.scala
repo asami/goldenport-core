@@ -15,6 +15,7 @@ import org.goldenport.observation.Descriptor
 import org.goldenport.text.Presentable
 import org.goldenport.schema.DataType
 import org.goldenport.schema.Constraint
+import org.goldenport.schema.DeviationKind
 import org.goldenport.http.HttpRequest
 
 /*
@@ -317,6 +318,7 @@ object Conclusion {
    * Minimal conclusion for library-level validation failures.
    * No runtime metadata, no side effects.
    */
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def simple(message: String): Conclusion = {
     val observationmessage = Some(message)
     val observation = _make_observation(
@@ -601,6 +603,7 @@ object Conclusion {
       Disposition.serviceUnavailable
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def securityAuthenticationRequired(message: String): Conclusion =
     Conclusion(
       Status(),
@@ -609,6 +612,7 @@ object Conclusion {
       Disposition.fix
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def securityPermissionDenied(message: String): Conclusion =
     Conclusion(
       Status(),
@@ -708,9 +712,17 @@ object Conclusion {
     )
 
   def argumentConstraint(name: String, value: Any, cs: NonEmptyVector[Constraint]): Conclusion =
+    argumentConstraint(name, value, cs, Vector.empty)
+
+  def argumentConstraint(
+    name: String,
+    value: Any,
+    cs: NonEmptyVector[Constraint],
+    deviations: Vector[DeviationKind]
+  ): Conclusion =
     Conclusion(
       Status(),
-      Observation.argumentConstraint(name, value, cs),
+      Observation.argumentConstraint(name, value, cs, deviations),
       Interpretation.argumentConstraint,
       Disposition.argumentConstraint
     )

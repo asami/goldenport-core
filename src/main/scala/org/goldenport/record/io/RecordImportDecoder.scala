@@ -10,6 +10,7 @@ import org.apache.poi.ss.usermodel.{DataFormatter, WorkbookFactory}
 import org.goldenport.Consequence
 import org.goldenport.record.{Record, RecordFormat}
 import org.goldenport.schema.*
+import org.goldenport.observation.Descriptor
 
 /*
  * @since   May. 24, 2026
@@ -43,7 +44,11 @@ final class RecordImportDecoder(
       case RecordImportFormat.Toml => RecordSourceLoader.load(text, RecordFormat.Toml).map(x => _shape(Vector(x), RecordImportFormat.Toml, options, Vector.empty, Record.empty))
       case RecordImportFormat.Properties => _decode_properties_records(text).map(_shape(_, RecordImportFormat.Properties, options, Vector.empty, Record.empty))
       case RecordImportFormat.Tsl => _decoder.tslRecords(text).map(_shape(_, RecordImportFormat.Tsl, options, Vector.empty, Record.empty))
-      case RecordImportFormat.Excel => Consequence.argumentInvalid("Excel import requires decodeBytes or decodePath.")
+      case RecordImportFormat.Excel => Consequence.argumentInvalid(
+        Descriptor.Facet.Name("record.source"),
+        Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+        Descriptor.Facet.Expected("bytes or path")
+      )
     }
 
   def decode(

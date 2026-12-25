@@ -22,6 +22,8 @@ abstract class Token() extends StringDataType() {
 
 object Token {
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
   val LENGTH_MIN = 1
   val LENGTH_MAX = 8192
@@ -31,7 +33,10 @@ import org.goldenport.convert.ValueReader
 
   given ValueReader[Token] with
     def readC(v: Any): Consequence[Token] = Option(v) match
-      case None => Consequence.valueInvalid("Invalid Token value: null")
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name("Token"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case Some(value) => value match
         case t: Token => Consequence.success(t)
         case s: String => Consequence.success(Instance(s))

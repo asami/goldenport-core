@@ -15,6 +15,7 @@ import org.goldenport.observation.Descriptor
 import org.goldenport.observation.SourcePosition
 import org.goldenport.schema.DataType
 import org.goldenport.schema.Constraint
+import org.goldenport.schema.{DeviationKind, ValueRange}
 import org.goldenport.observation.calltree.CallTree
 import org.goldenport.util.SmEnum
 
@@ -189,11 +190,13 @@ object Observation {
   )
 
   // Format / Syntax
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def argumentFormatError(message: String): Observation = rejection(
     Taxonomy.argumentFormatError,
     Descriptor.Facet.Message(message)
   )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def argumentSyntaxError(message: String): Observation = rejection(
     Taxonomy.argumentSyntaxError,
     Descriptor.Facet.Message(message)
@@ -206,11 +209,20 @@ object Observation {
     Descriptor.Facet.DataType(dt)
   )
 
-  def argumentConstraint(name: String, value: Any, cs: NonEmptyVector[Constraint]): Observation = rejection(
+  def argumentConstraint(name: String, value: Any, cs: NonEmptyVector[Constraint]): Observation =
+    argumentConstraint(name, value, cs, Vector.empty)
+
+  def argumentConstraint(
+    name: String,
+    value: Any,
+    cs: NonEmptyVector[Constraint],
+    deviations: Vector[DeviationKind]
+  ): Observation = rejection(
     Taxonomy.argumentDataType,
     Descriptor.Facet.Parameter.argument(name),
-    Descriptor.Facet.Value(value),
-    Descriptor.Facet.Constraint(cs)
+    (Vector(Descriptor.Facet.Value(value), Descriptor.Facet.Constraint(cs)) ++
+      Constraint.range(cs.toVector).map(Descriptor.Facet.Range(_)) ++
+      Option.when(deviations.nonEmpty)(Descriptor.Facet.Deviation(deviations)))*
   )
 
   // Operation
@@ -250,6 +262,7 @@ object Observation {
     Descriptor.Facet.Id(id)
   )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def resourceSyntaxError(message: String): Observation = failure(
     Taxonomy.resourceSyntaxError,
     Descriptor.Facet.Message(message)
@@ -281,11 +294,13 @@ object Observation {
   )
 
   // Security
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def securityAuthenticationRequired(message: String): Observation = rejection(
     Taxonomy.securityAuthenticationRequired,
     Descriptor.Facet.Message(message)
   )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def securityPermissionDenied(message: String): Observation = rejection(
     Taxonomy.securityPermissionDenied,
     Descriptor.Facet.Message(message)
@@ -805,6 +820,10 @@ case class Cause(
   def getException: Option[Throwable] = descriptor.getException
   def getDataType: Option[DataType] = descriptor.getDataType
   def getConstraints: Option[NonEmptyVector[Constraint]] = descriptor.getConstraints
+  def getRange: Option[ValueRange[Any]] = descriptor.getRange
+  def getDeviations: Vector[DeviationKind] = descriptor.getDeviations
+  def getDefinitions: Vector[Definition] = descriptor.getDefinitions
+  def getRules: Vector[Definition] = descriptor.getRules
 
   def toRecord: Record = Record.dataOption(
     "kind" -> kind.map(_.name)
@@ -1009,6 +1028,28 @@ object Cause {
   def create(ps: Seq[Descriptor.Facet]): Cause = ps.toList match {
     case Nil => Cause.empty
     case x :: xs => Cause(Descriptor(x, xs))
+  }
+
+  /**
+   * Cause of a structured error. The kind follows from the rule or the
+   * deviation in the facets, and stays empty when neither determines it.
+   */
+  def structured(facets: Seq[Descriptor.Facet]): Cause = {
+    val descriptor = Descriptor(facets)
+    val kind =
+      if (descriptor.getRules.nonEmpty) Some(Kind.Policy)
+      else descriptor.getDeviations.headOption.flatMap(_kind)
+    Cause(kind, descriptor)
+  }
+
+  private def _kind(p: DeviationKind): Option[Kind] = p match {
+    case DeviationKind.BelowMinimum | DeviationKind.AboveMaximum |
+        DeviationKind.TooShort | DeviationKind.TooLong |
+        DeviationKind.TooFew | DeviationKind.TooMany => Some(Kind.Limit)
+    case DeviationKind.TypeMismatch | DeviationKind.FormatMismatch => Some(Kind.Format)
+    case DeviationKind.Mismatch => Some(Kind.Inconsistency)
+    case DeviationKind.Duplicate => Some(Kind.Conflict)
+    case DeviationKind.Absent | DeviationKind.Empty | DeviationKind.NotAllowed => None
   }
 
   def message(msg: String): Cause =

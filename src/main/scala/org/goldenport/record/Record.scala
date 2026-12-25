@@ -7,6 +7,8 @@ import org.goldenport.context.ExecutionContext
 import org.goldenport.text.Presentable
 import org.goldenport.convert.ValueReader
 import org.goldenport.datatype.PathName
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Oct. 17, 2025
@@ -224,7 +226,10 @@ object Record {
 
   def fromFieldsC(fields: Vector[Field]): Consequence[Record] =
     if (fields == null) {
-      Consequence.valueInvalid("Absent Record field vector")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("Record.fields"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     } else {
       Consequence.zipN(fields.map(_normalize_field)).map { members =>
         new Record(members.flatten.toVector)
@@ -233,9 +238,15 @@ object Record {
 
   private def _normalize_field(field: Field): Consequence[Option[Field]] =
     if (field == null) {
-      Consequence.valueInvalid("Absent Record field")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("Record.field"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     } else if (field.key == null) {
-      Consequence.valueInvalid("Absent Record field key")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("Record.field.key"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     } else {
       field.value match {
         case Field.Value.Single(value) =>
@@ -245,13 +256,19 @@ object Record {
               Some(Field(field.key, Field.Value.Single(owned)))
             }
           }
-        case _ => Consequence.valueInvalid("Absent or unsupported Record field value")
+        case _ => Consequence.valueInvalid(
+          Descriptor.Facet.Name("Record.field.value"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+        )
       }
     }
 
   private def _own_value(value: Any): Consequence[Any] =
     if (value == null) {
-      Consequence.valueInvalid("Null Record sequence element")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("Record.element"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     } else {
       value match {
         case record: Record => Consequence.success(record)
@@ -274,10 +291,16 @@ object Record {
 
   def createC(xs: Seq[(String, Any)]): Consequence[Record] =
     if (xs == null) {
-      Consequence.valueInvalid("Absent Record input attributes")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("Record.attributes"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     } else {
       Consequence.zipN(xs.map {
-        case null => Consequence.valueInvalid[Field]("Absent Record input attribute")
+        case null => Consequence.valueInvalid[Field](
+          Descriptor.Facet.Name("Record.attribute"),
+          Descriptor.Facet.Deviation(DeviationKind.Absent)
+        )
         case (key, value) => Consequence.success(Field(key, Field.Value.Single(value)))
       }).flatMap(members => fromFieldsC(members.toVector))
     }

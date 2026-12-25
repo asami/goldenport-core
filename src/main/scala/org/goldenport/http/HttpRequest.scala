@@ -197,7 +197,7 @@ object HttpRequest {
   ): Consequence[HttpRequest] = {
     val urlstring = arguments.lastOption.map(_.value.toString)
     for {
-      path <- Consequence.fromOption(urlstring, "No path specified")
+      path <- urlstring.fold[Consequence[String]](Consequence.argumentMissing("path"))(Consequence.success(_))
     } yield {
       val method = _method(properties)
       val header = _headers(properties)

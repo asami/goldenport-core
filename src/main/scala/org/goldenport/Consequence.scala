@@ -7,14 +7,15 @@ import scala.util.control.NonFatal
 import org.goldenport.consequence.Failures
 import org.goldenport.consequence.SourcePositionMacro
 import org.goldenport.text.Presentable
-import org.goldenport.datatype.IdentifierBase
+import org.goldenport.datatype.{Confidential, IdentifierBase}
 import org.goldenport.record.Record
 import org.goldenport.schema.DataType
-import org.goldenport.schema.Constraint
+import org.goldenport.schema.{Constraint, DataConfidentiality, DeviationKind, ValueRange}
 import org.goldenport.convert.ValueReader
 import org.goldenport.observation.Observation
 import org.goldenport.observation.Taxonomy
 import org.goldenport.observation.Cause
+import org.goldenport.observation.Definition
 import org.goldenport.observation.Descriptor
 import org.goldenport.observation.SourcePosition
 import org.goldenport.http.HttpRequest
@@ -420,6 +421,7 @@ object Consequence {
   def failure[T](e: Throwable): Consequence[T] =
     Failure(Conclusion.from(e))
 
+  @deprecated("Describe the error with facets: successOrArgumentMissing or fail(taxonomy, facet, facets*).", "Dec. 25, 2026")
   def fromOption[A](
     opt: Option[A],
     onNone: => String
@@ -830,9 +832,80 @@ object Consequence {
   def argumentConstraint[A](name: String, value: Any, constraints: NonEmptyVector[Constraint]): Consequence.Failure[A] =
     Consequence.Failure(Conclusion.argumentConstraint(name, value, constraints))
 
+  def argumentConstraint[A](
+    name: String,
+    value: Any,
+    constraints: NonEmptyVector[Constraint],
+    deviations: Vector[DeviationKind]
+  ): Consequence.Failure[A] =
+    Consequence.Failure(Conclusion.argumentConstraint(name, value, constraints, deviations))
+
+  /** The value, length or count of an argument is outside its range. */
+  inline def argumentOutOfRange[A, B](
+    parameter: String,
+    range: ValueRange[B],
+    actual: B,
+    confidentiality: DataConfidentiality = DataConfidentiality.Public
+  )(using Ordering[B]): Consequence.Failure[A] =
+    argumentInvalid(
+      Descriptor.Facet.Parameter.argument(parameter) +:
+        range_facets(range, actual, confidentiality),
+      SourcePositionMacro.position()
+    )
+
+  /** The value, length or count is outside its range. */
+  inline def valueOutOfRange[A, B](
+    range: ValueRange[B],
+    actual: B,
+    confidentiality: DataConfidentiality = DataConfidentiality.Public
+  )(using Ordering[B]): Consequence.Failure[A] =
+    valueInvalid(range_facets(range, actual, confidentiality), SourcePositionMacro.position())
+
+  /** Facets for a value that is compared with a range. */
+  def range_facets[B](
+    range: ValueRange[B],
+    actual: B,
+    confidentiality: DataConfidentiality
+  )(using Ordering[B]): Vector[Descriptor.Facet] =
+    Vector(
+      Descriptor.Facet.Range(range),
+      Descriptor.Facet.Actual(Confidential.protect(actual, confidentiality))
+    ) ++ range.deviation(actual).map(Descriptor.Facet.Deviation(_))
+
+  /**
+   * A rule is violated. The definition identifies the rule by its UniversalId,
+   * and also by its path.
+   */
+  inline def ruleViolation[A](
+    rule: Definition,
+    facets: Descriptor.Facet*
+  ): Consequence.Failure[A] =
+    ruleViolation(rule, facets, SourcePositionMacro.position())
+
+  def ruleViolation[A](
+    rule: Definition,
+    facets: Seq[Descriptor.Facet],
+    pos: SourcePosition
+  ): Consequence.Failure[A] = {
+    require(rule.kind == Definition.Kind.Rule, "ruleViolation needs the definition of a rule")
+    Failures.fail(
+      Taxonomy(Taxonomy.Category.Property, Taxonomy.Symptom.Invalid),
+      Cause.structured(Descriptor.Facet.Definitions(rule) +: facets),
+      pos
+    )
+  }
+
+  inline def argumentInvalid[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    argumentInvalid(facet +: facets, SourcePositionMacro.position())
+
+  def argumentInvalid[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.argumentInvalid, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: argumentInvalid(facet, facets*).", "Dec. 25, 2026")
   inline def argumentInvalid[A](message: String): Consequence.Failure[A] =
     argumentInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: argumentInvalid(facet, facets*).", "Dec. 25, 2026")
   def argumentInvalid[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.fail(Taxonomy.argumentInvalid, Cause.message(message), pos)
 
@@ -1059,27 +1132,51 @@ object Consequence {
       previous
     )
 
+  inline def valueInvalid[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    valueInvalid(facet +: facets, SourcePositionMacro.position())
+
+  def valueInvalid[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.valueInvalid, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: valueInvalid(facet, facets*).", "Dec. 25, 2026")
   inline def valueInvalid[A](message: String): Consequence.Failure[A] =
     valueInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: valueInvalid(facet, facets*).", "Dec. 25, 2026")
   def valueInvalid[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.valueInvalid(message, pos)
 
   def valueInvalid[A](value: Any, dt: DataType): Consequence.Failure[A] =
     Consequence.Failure(Conclusion.valueInvalid(value, dt))
 
+  inline def valueFormatError[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    valueFormatError(facet +: facets, SourcePositionMacro.position())
+
+  def valueFormatError[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.valueFormatError, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: valueFormatError(facet, facets*).", "Dec. 25, 2026")
   inline def valueFormatError[A](message: String): Consequence.Failure[A] =
     valueFormatError(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: valueFormatError(facet, facets*).", "Dec. 25, 2026")
   def valueFormatError[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.valueFormatError(message, pos)
 
   def valueFormatError[A](value: Any, dt: DataType): Consequence.Failure[A] =
     Consequence.Failure(Conclusion.valueFormatError(value, dt))
 
+  inline def configurationInvalid[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    configurationInvalid(facet +: facets, SourcePositionMacro.position())
+
+  def configurationInvalid[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy(Taxonomy.Category.Configuration, Taxonomy.Symptom.Invalid), Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: configurationInvalid(facet, facets*).", "Dec. 25, 2026")
   inline def configurationInvalid[A](message: String): Consequence.Failure[A] =
     configurationInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: configurationInvalid(facet, facets*).", "Dec. 25, 2026")
   def configurationInvalid[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.configurationInvalid(message, pos)
 
@@ -1102,15 +1199,31 @@ object Consequence {
       pos
     )
 
+  inline def resourceUnsupported[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    resourceUnsupported(facet +: facets, SourcePositionMacro.position())
+
+  def resourceUnsupported[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy(Taxonomy.Category.Resource, Taxonomy.Symptom.Unsupported), Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: resourceUnsupported(facet, facets*).", "Dec. 25, 2026")
   inline def resourceUnsupported[A](message: String): Consequence.Failure[A] =
     resourceUnsupported(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: resourceUnsupported(facet, facets*).", "Dec. 25, 2026")
   def resourceUnsupported[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.resourceUnsupported(message, pos)
 
+  inline def protocolInvalid[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    protocolInvalid(facet +: facets, SourcePositionMacro.position())
+
+  def protocolInvalid[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy(Taxonomy.Category.Operation, Taxonomy.Symptom.Invalid), Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: protocolInvalid(facet, facets*).", "Dec. 25, 2026")
   inline def protocolInvalid[A](message: String): Consequence.Failure[A] =
     protocolInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: protocolInvalid(facet, facets*).", "Dec. 25, 2026")
   def protocolInvalid[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.protocolInvalid(message, pos)
 
@@ -1170,15 +1283,31 @@ object Consequence {
   ): Consequence.Failure[A] =
     Failures.serviceNotFound(name, pos)
 
+  inline def stateConflict[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    stateConflict(facet +: facets, SourcePositionMacro.position())
+
+  def stateConflict[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.stateConflict, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: stateConflict(facet, facets*).", "Dec. 25, 2026")
   inline def stateConflict[A](message: String): Consequence.Failure[A] =
     stateConflict(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: stateConflict(facet, facets*).", "Dec. 25, 2026")
   def stateConflict[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.fail(Taxonomy.stateConflict, Cause.message(message), pos)
 
+  inline def serviceUnavailable[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    serviceUnavailable(facet +: facets, SourcePositionMacro.position())
+
+  def serviceUnavailable[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Consequence.Failure(Conclusion.serviceUnavailable(pos, Taxonomy.serviceUnavailable, Cause.structured(facets)))
+
+  @deprecated("Describe the error with facets: serviceUnavailable(facet, facets*).", "Dec. 25, 2026")
   inline def serviceUnavailable[A](message: String): Consequence.Failure[A] =
     serviceUnavailable(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: serviceUnavailable(facet, facets*).", "Dec. 25, 2026")
   def serviceUnavailable[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Consequence.Failure(Conclusion.serviceUnavailable(pos, Taxonomy.serviceUnavailable, Cause.message(message)))
 
@@ -1280,9 +1409,17 @@ object Consequence {
       pos
     )
 
+  inline def resourceNotFound[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    resourceNotFound(facet +: facets, SourcePositionMacro.position())
+
+  def resourceNotFound[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.resourceNotFound, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: resourceNotFound(facet, facets*).", "Dec. 25, 2026")
   inline def resourceNotFound[A](message: String): Consequence.Failure[A] =
     resourceNotFound(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: resourceNotFound(facet, facets*).", "Dec. 25, 2026")
   def resourceNotFound[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.fail(Taxonomy.resourceNotFound, Cause.message(message), pos)
 
@@ -1303,9 +1440,17 @@ object Consequence {
       pos
     )
 
+  inline def resourceInvalid[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    resourceInvalid(facet +: facets, SourcePositionMacro.position())
+
+  def resourceInvalid[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.resourceInvalid, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: resourceInvalid(facet, facets*).", "Dec. 25, 2026")
   inline def resourceInvalid[A](message: String): Consequence.Failure[A] =
     resourceInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: resourceInvalid(facet, facets*).", "Dec. 25, 2026")
   def resourceInvalid[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.fail(Taxonomy.resourceInvalid, Cause.message(message), pos)
 
@@ -1366,15 +1511,31 @@ object Consequence {
   ): Consequence.Failure[A] =
     stateInvalid(message, facets, Some(previous), pos)
 
+  inline def dataStoreUnavailable[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    dataStoreUnavailable(facet +: facets, SourcePositionMacro.position())
+
+  def dataStoreUnavailable[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.dataStoreUnavailable, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: dataStoreUnavailable(facet, facets*).", "Dec. 25, 2026")
   inline def dataStoreUnavailable[A](message: String): Consequence.Failure[A] =
     dataStoreUnavailable(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: dataStoreUnavailable(facet, facets*).", "Dec. 25, 2026")
   def dataStoreUnavailable[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.fail(Taxonomy.dataStoreUnavailable, Cause.message(message), pos)
 
+  inline def entityNotFound[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    entityNotFound(facet +: facets, SourcePositionMacro.position())
+
+  def entityNotFound[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.entityNotFound, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: entityNotFound(facet, facets*).", "Dec. 25, 2026")
   inline def entityNotFound[A](message: String): Consequence.Failure[A] =
     entityNotFound(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: entityNotFound(facet, facets*).", "Dec. 25, 2026")
   def entityNotFound[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Failures.fail(Taxonomy.entityNotFound, Cause.message(message), pos)
 
@@ -1521,15 +1682,31 @@ object Consequence {
   def failNetworkUnavailable(e: Throwable, facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[Nothing] =
     Failures.fail(Taxonomy.networkUnavailable, Descriptor.Facet.Exception(e) +: (facet +: facets))
 
+  inline def securityAuthenticationRequired[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    securityAuthenticationRequired(facet +: facets, SourcePositionMacro.position())
+
+  def securityAuthenticationRequired[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.securityAuthenticationRequired, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: securityAuthenticationRequired(facet, facets*).", "Dec. 25, 2026")
   inline def securityAuthenticationRequired[A](message: String): Consequence.Failure[A] =
     securityAuthenticationRequired(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: securityAuthenticationRequired(facet, facets*).", "Dec. 25, 2026")
   def securityAuthenticationRequired[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Consequence.Failure(Conclusion.securityAuthenticationRequired(message).withSourcePosition(pos))
 
+  inline def securityPermissionDenied[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    securityPermissionDenied(facet +: facets, SourcePositionMacro.position())
+
+  def securityPermissionDenied[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Failures.fail(Taxonomy.securityPermissionDenied, Cause.structured(facets), pos)
+
+  @deprecated("Describe the error with facets: securityPermissionDenied(facet, facets*).", "Dec. 25, 2026")
   inline def securityPermissionDenied[A](message: String): Consequence.Failure[A] =
     securityPermissionDenied(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets: securityPermissionDenied(facet, facets*).", "Dec. 25, 2026")
   def securityPermissionDenied[A](message: String, pos: SourcePosition): Consequence.Failure[A] =
     Consequence.Failure(Conclusion.securityPermissionDenied(message).withSourcePosition(pos))
 
