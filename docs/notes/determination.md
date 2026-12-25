@@ -22,6 +22,7 @@ Rationale: [Why a successful evaluation carries a Conclusion](../journal/2026/12
   `Consequence[Determination[T]]`.
 - Information that Conclusion lacks is added to Conclusion, not to Determination or to
   another type.
+- Returning a Determination inside a Consequence is the normal form, not a restriction.
 
 ## Proposed types
 
@@ -98,9 +99,9 @@ one place, and Core adds no conversion.
 | --- | --- | --- |
 | [Observation specification](../spec/observation-phase-2.9-authoritative.md) | An Observation captures a factual failure record, and Taxonomy tells what is factually wrong | Include the fact that an evaluation was made |
 | [Conclusion reference](../goldenport/conclusion.md) | A Conclusion describes an error or abnormal state | Include the explanation of a successful evaluation |
-| [Consequence rules](../rules/consequence.md) | No result type parallel to Consequence, such as a custom Result or Outcome | No conflict: a Determination is a value inside a Consequence and does not express failure. One added sentence could say that an operation returns a Determination only inside a Consequence. The owner has not decided this |
+| [Consequence rules](../rules/consequence.md) | No result type parallel to Consequence, such as a custom Result or Outcome | No conflict: a Determination does not express failure and does not replace Consequence. A SHOULD rule now recommends returning it inside a Consequence, and names when a bare one is acceptable |
 
-These documents are not changed yet. The first two change with the implementation.
+The first two documents change with the implementation.
 
 ## Open questions
 
@@ -109,4 +110,3 @@ These documents are not changed yet. The first two change with the implementatio
 | Name of the function type | `DeterminationFunction`, after the type that it returns |
 | Names of the new values and facets | As above |
 | Interpretation of a negative value | Success. The value itself is negative, and a warning uses the severity |
-| Sentence in the Consequence rules | Add it, so that the use is stated where a reader looks for it |

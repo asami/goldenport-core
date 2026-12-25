@@ -96,6 +96,19 @@ without additional comments.
 
 ---
 
+### SHOULD return a `Determination` inside a `Consequence`
+
+`Determination[T]` holds a value and the `Conclusion` that explains it. It is planned in
+[Phase 5](../phase/phase-5.md) and does not exist yet.
+
+- Normally return `Consequence[Determination[T]]`, so that a failed evaluation has a place.
+- A bare `Determination[T]` is acceptable where no failure is possible, for example in an
+  intermediate step of a pure calculation, or when `map` changes the value.
+- A `Determination` never expresses failure. The outcome of an operation remains a
+  `Consequence`, as the MUST rules state.
+
+---
+
 ### SHOULD use applicative style for multi-parameter interpretation
 
 - When interpreting multiple parameters, use zip / zip3With to aggregate errors.

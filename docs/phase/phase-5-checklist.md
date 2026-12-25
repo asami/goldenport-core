@@ -14,8 +14,7 @@ Stage Status:
 - Closure basis: CORE-06–CORE-10 below; no implementation is claimed.
 
 - [ ] CORE-06: The owner accepts the function type, the new Phenomenon and Taxonomy values
-      and the facets, in agreement with CNCF P114-04, and decides on the sentence in the
-      Consequence rules.
+      and the facets, in agreement with CNCF P114-04.
 - [ ] CORE-07: Specification and executable specification fix the meaning: a negative
       value is a success with `Interpretation.success`, a failed evaluation has no
       Determination, and equal inputs give Conclusions that match under `isMatch`.
