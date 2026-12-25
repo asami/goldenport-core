@@ -1,0 +1,38 @@
+# Phase 5 — Determination
+
+status=planned
+execution_started=false
+
+Purpose: A function returns a value and, apart from it, a Conclusion that explains it.
+Progress: [Phase 5 checklist](phase-5-checklist.md).
+Notes: [Determination](../notes/determination.md).
+
+Planned: 2026-12-25
+Consumers: CNCF Phase 114 Stage 2 ([goldenport-cncf PR 8](https://github.com/asami/goldenport-cncf/pull/8), P114-04 and P114-05),
+and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
+
+## Scope
+
+- `Determination`, and the function type that returns `Consequence[Determination[T]]`.
+- The extension that lets a Conclusion explain a normal evaluation: one value each in
+  Phenomenon and Taxonomy, two facets for references, and a factory.
+- The wording of the Observation specification and the Conclusion reference.
+
+## Outside this Phase
+
+- Rules, Facts, the outcomes *not matched* and *unknown*, and the Conclusion for each kind
+  of rule. CNCF owns them.
+- The conversion of a negative value into a failure. The consumer owns it.
+- Changes to the structure of Consequence or Conclusion, to existing values and codes, or
+  to the meaning of failures.
+- Joining the Conclusions of several Determinations.
+
+## Dependencies and handoff
+
+The owner accepts the types together with CNCF P114-04 before implementation. Core then
+returns a released version to CNCF, and does not wait for the completion of a consumer's
+Phase.
+
+[Phase 4](phase-4.md) is independent. Its scope, IDs and priority are unchanged, and
+neither Phase waits for the other. The closed Phase 2.9 is not reopened. This plan
+authorizes no implementation, execution or publication.
