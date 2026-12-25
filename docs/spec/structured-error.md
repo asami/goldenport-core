@@ -16,7 +16,7 @@ without reading a message. A message alone is deprecated.
 | In which way it deviates | `Facet.Deviation` with one or more `DeviationKind` |
 | The permitted range | `Facet.Range` with a `ValueRange` |
 | The value found and the value required | `Facet.Actual`, `Facet.Expected` |
-| Which rule was violated | `Facet.Definitions` with a `Definition` of the kind Rule |
+| Which rule caused the error | `Facet.Definitions` with a `Definition` of the kind Rule |
 | A cause that has no kind of deviation | `Facet.Reason` with a stable code |
 
 ## Range
@@ -52,8 +52,13 @@ Absent and Duplicate are for errors whose taxonomy has another symptom.
 - The path is a sequence of names and is written as `/a/b/c`. Core gives its segments no
   meaning. It is neither the path in a value (`FieldPath`) nor a position in a source file.
 - `Consequence.ruleViolation(definition, facets*)` makes the failure of a violated rule.
-- In a failure, each definition of the kind Rule is a rule that was violated. One facet
-  holds the whole list, because a Record written as JSON cannot repeat a key.
+- In a failure, each definition of the kind Rule is a rule that caused the failure. The
+  cause kind Policy tells that the rule was violated. A rule that could not be evaluated
+  is reported with an ordinary failure that has `Facet.Definitions`. A rule that was
+  evaluated without causing the failure is not listed.
+- In the Conclusion of a successful result, the definitions are those that were evaluated.
+  They do not mean a violation.
+- One facet holds the whole list, because a Record written as JSON cannot repeat a key.
 
 ## API
 

@@ -890,7 +890,7 @@ object Consequence {
     require(rule.kind == Definition.Kind.Rule, "ruleViolation needs the definition of a rule")
     Failures.fail(
       Taxonomy(Taxonomy.Category.Property, Taxonomy.Symptom.Invalid),
-      Cause.structured(Descriptor.Facet.Definitions(rule) +: facets),
+      Cause(Some(Cause.Kind.Policy), Descriptor(Descriptor.Facet.Definitions(rule) +: facets)),
       pos
     )
   }

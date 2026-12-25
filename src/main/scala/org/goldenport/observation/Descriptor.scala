@@ -228,7 +228,8 @@ object Descriptor {
 
     /**
      * The definitions that decided the result. In a failure, each definition
-     * of the kind Rule is a rule that was violated.
+     * of the kind Rule is a rule that caused the failure, and the cause kind
+     * Policy tells that it was violated.
      */
     case class Definitions(definitions: Vector[Definition]) extends Facet {
       def print: String = s"definitions:${definitions.map(_.print).mkString(",")}"

@@ -110,6 +110,18 @@ class StructuredErrorSpec extends AnyWordSpec with Matchers {
       json should include ("/event-component/registration/within-capacity")
     }
 
+    "be distinct from a rule that could not be evaluated" in {
+      val rule = Definition.rule(new SampleRuleId("capacity"), Vector("registration", "capacity"))
+      val c = _conclusion(
+        Consequence.valueInvalid(
+          Descriptor.Facet.Definitions(rule),
+          Descriptor.Facet.Deviation(DeviationKind.Absent)
+        )
+      )
+      c.cause.getRules shouldBe Vector(rule)
+      c.cause.kind shouldBe None
+    }
+
     "reject a definition without an id and a path, and an invalid segment" in {
       an[IllegalArgumentException] should be thrownBy Definition(Definition.Kind.Rule)
       an[IllegalArgumentException] should be thrownBy Definition.function(Vector("a/b"))

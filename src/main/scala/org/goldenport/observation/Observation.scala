@@ -1031,15 +1031,12 @@ object Cause {
   }
 
   /**
-   * Cause of a structured error. The kind follows from the rule or the
-   * deviation in the facets, and stays empty when neither determines it.
+   * Cause of a structured error. The kind follows from the deviation in the
+   * facets, and stays empty when that does not determine it.
    */
   def structured(facets: Seq[Descriptor.Facet]): Cause = {
     val descriptor = Descriptor(facets)
-    val kind =
-      if (descriptor.getRules.nonEmpty) Some(Kind.Policy)
-      else descriptor.getDeviations.headOption.flatMap(_kind)
-    Cause(kind, descriptor)
+    Cause(descriptor.getDeviations.headOption.flatMap(_kind), descriptor)
   }
 
   private def _kind(p: DeviationKind): Option[Kind] = p match {
