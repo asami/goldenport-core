@@ -4,7 +4,7 @@ import cats.data.NonEmptyVector
 import java.time.Instant
 import org.goldenport.record.Record
 import org.goldenport.text.Presentable
-import org.goldenport.datatype.{Identifier, IdentifierBase}
+import org.goldenport.datatype.{Confidential, Identifier, IdentifierBase}
 import org.goldenport.id.UniversalId
 import org.goldenport.http.HttpRequest
 import org.goldenport.observation.Phenomenon
@@ -50,7 +50,8 @@ import org.goldenport.util.SmEnum
  *  version May. 11, 2026
  *  version Aug. 10, 2026
  * version Oct. 18, 2026
- * @version Nov. 30, 2026
+ *  version Nov. 30, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 case class Observation(
@@ -150,7 +151,7 @@ object Observation {
 
   def argumentMissingInput(req: HttpRequest): Observation = rejection(
     Taxonomy.argumentMissing,
-    Descriptor.Facet.Input(value = Some(req.toString))
+    Descriptor.Facet.Input(value = Some(s"${req.method.name} ${req.path.asString}"))
   )
 
   def argumentMissingOperation(name: String, operation: String): Observation = rejection(
@@ -270,7 +271,7 @@ object Observation {
     Taxonomy.recordNotFound,
     Descriptor.Facet.SrcPos(pos),
     Descriptor.Facet.Key(key),
-    Descriptor.Facet.RecordData(rec)
+    Descriptor.Facet.RecordData(Confidential.protectRecord(rec))
   )
 
   // Operation

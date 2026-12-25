@@ -5,7 +5,8 @@ import cats.Eq
 /*
  * @since   Jul. 23, 2025
  *  version Jan. 20, 2026
- * @version Feb. 17, 2026
+ *  version Feb. 17, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 abstract class IntDataType() extends DataType() {
@@ -31,9 +32,9 @@ abstract class IntDataType() extends DataType() {
   protected final def is_valid_int(p: Int): Boolean =
     is_valid(p) && is_Valid(p).getOrElse(true)
 
-  require (is_valid_min, s"Too short: ${value}")
-  require (is_valid_max, s"Too large: ${value}")
-  require (is_valid_int(value), s"Invalid value")
+  require (is_valid_min, "Too small")
+  require (is_valid_max, "Too large")
+  require (is_valid_int(value), "Invalid value")
 }
 
 object IntDataType {

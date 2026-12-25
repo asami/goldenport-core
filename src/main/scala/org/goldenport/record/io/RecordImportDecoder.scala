@@ -14,7 +14,8 @@ import org.goldenport.schema.*
 /*
  * @since   May. 24, 2026
  *  version Jul. 21, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 final class RecordImportDecoder(
@@ -205,7 +206,7 @@ final class RecordImportDecoder(
   ): Option[(String, Any)] = {
     val idx = value.indexOf(':')
     if (idx <= 0)
-      throw new IllegalArgumentException(s"Malformed LTSV field at row $row: $value")
+      throw new IllegalArgumentException(s"Malformed LTSV field at row $row")
     else {
       val key = value.substring(0, idx).trim
       val body = value.substring(idx + 1).trim

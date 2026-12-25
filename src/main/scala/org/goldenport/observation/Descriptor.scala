@@ -5,7 +5,7 @@ import cats.implicits._
 import cats.data.NonEmptyVector
 import java.net.URI
 import org.goldenport.text.Presentable
-import org.goldenport.datatype.{Identifier, IdentifierBase}
+import org.goldenport.datatype.{Confidential, Identifier, IdentifierBase}
 import org.goldenport.id.UniversalId
 import org.goldenport.record.Record
 import org.goldenport.schema.DataType
@@ -24,7 +24,8 @@ import org.goldenport.util.StringUtils
  *  version Mar. 13, 2026
  *  version Apr. 29, 2026
  * version Aug. 10, 2026
- * @version Nov. 30, 2026
+ *  version Nov. 30, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 case class Descriptor(
@@ -151,8 +152,9 @@ object Descriptor {
 
     case class Value(value: Any) extends Facet {
       def print: String = s"value:${Presentable.print(value)}"
+      override def display: String = s"value:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("value" -> value)
+      def toRecord: Record = Record.data("value" -> Confidential.mask(value))
     }
 
     case class FieldPath(path: String) extends Facet {
@@ -163,20 +165,23 @@ object Descriptor {
 
     case class Expected(value: Any) extends Facet {
       def print: String = s"expected:${Presentable.print(value)}"
+      override def display: String = s"expected:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("expected" -> value)
+      def toRecord: Record = Record.data("expected" -> Confidential.mask(value))
     }
 
     case class Actual(value: Any) extends Facet {
       def print: String = s"actual:${Presentable.print(value)}"
+      override def display: String = s"actual:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("actual" -> value)
+      def toRecord: Record = Record.data("actual" -> Confidential.mask(value))
     }
 
     case class Limit(value: Any) extends Facet {
       def print: String = s"limit:${Presentable.print(value)}"
+      override def display: String = s"limit:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("limit" -> value)
+      def toRecord: Record = Record.data("limit" -> Confidential.mask(value))
     }
 
     case class Policy(name: String) extends Facet {
@@ -294,9 +299,10 @@ object Descriptor {
 
     case class RecordData(record: Record) extends Facet {
       def print: String = s"""record:${record.print}"""
+      override def display: String = s"""record:${record.display}"""
       override def show: String = s"""record:${record.show}"""
 
-      def toRecord: Record = Record.data("record" -> record)
+      def toRecord: Record = Record.data("record" -> Confidential.mask(record))
     }
 
     case class Component(name: String) extends Facet {

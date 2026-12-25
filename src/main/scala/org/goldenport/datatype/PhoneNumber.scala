@@ -3,10 +3,13 @@ package org.goldenport.datatype
 import io.circe.{Codec, Decoder, Encoder}
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.{Descriptor, Taxonomy}
+import org.goldenport.schema.DataConfidentiality
 
 /*
  * @since   Jul. 15, 2026
- * @version Jul. 15, 2026
+ *  version Jul. 15, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 final case class PhoneNumber private (value: String) extends StringDataType {
@@ -25,7 +28,7 @@ object PhoneNumber {
     Decoder.decodeString.emap { value =>
       canonical(value)
         .map(new PhoneNumber(_))
-        .toRight(s"Invalid phone number value: $value")
+        .toRight("Invalid phone number value")
     },
     Encoder.encodeString.contramap(_.value)
   )
@@ -41,7 +44,11 @@ object PhoneNumber {
   def parse(p: String): Consequence[PhoneNumber] =
     canonical(p) match
       case Some(value) => Consequence.success(new PhoneNumber(value))
-      case None => Consequence.valueInvalid(s"Invalid phone number value: $p")
+      case None => Consequence.fail(
+        Taxonomy.valueInvalid,
+        "Invalid phone number value",
+        Vector(Descriptor.Facet.Value(Confidential(p, DataConfidentiality.Personal)))
+      )
 
   def canonical(p: String): Option[String] = {
     val compact = Option(p).map(_.trim).getOrElse("").filterNot(c => c.isWhitespace || "()-".contains(c))

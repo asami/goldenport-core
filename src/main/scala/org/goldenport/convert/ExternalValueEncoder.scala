@@ -14,7 +14,8 @@ import org.goldenport.value.*
  * External Record-construction projection, distinct from canonical datatype validation.
  *
  * @since   Oct. 18, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec. 25, 2026
  */
 object ExternalValueEncoder {
   type Adapter = PartialFunction[Any, Consequence[Any]]
@@ -73,6 +74,8 @@ object ExternalValueEncoder {
     case other => adapter.lift(other) match {
       case Some(result) => result
       case None => other match {
+        case _: Confidential[?] =>
+          Consequence.valueInvalid("Confidential external value requires explicit exposure")
         case presentable: RecordPresentable => _record(presentable)
         case presentable: Presentable => Consequence(presentable.print).flatMap { text =>
           if (java.util.Objects.isNull(text)) Consequence.valueInvalid("Null external presentation")

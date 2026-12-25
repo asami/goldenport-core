@@ -18,7 +18,8 @@ import org.goldenport.datatype.PathName
  *  version Apr.  8, 2026
  *  version Apr. 14, 2026
  *  version Jul. 16, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 case class Record private (fields: Vector[Field] = Vector.empty) extends Presentable {
@@ -28,6 +29,7 @@ case class Record private (fields: Vector[Field] = Vector.empty) extends Present
   def isEmpty: Boolean = fields.isEmpty
 
   def print: String = fields.map(_.print).mkString(",")
+  override def display: String = fields.map(_.display).mkString(",")
 
   def getAs[T](key: String)(using reader: ValueReader[T]): Option[T] =
     fields.find(_.key == key).flatMap { field =>

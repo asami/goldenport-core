@@ -4,6 +4,8 @@ import java.time._
 import java.time.format.DateTimeParseException
 
 import org.goldenport.Consequence
+import org.goldenport.datatype.Confidential
+import org.goldenport.observation.{Descriptor, Taxonomy}
 import org.goldenport.context.ExecutionContext
 
 /*
@@ -13,7 +15,8 @@ import org.goldenport.context.ExecutionContext
  */
 /*
  * @since   Jan. 16, 2026
- * @version Jan. 16, 2026
+ *  version Jan. 16, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 trait TemporalValueReader[T]:
@@ -21,7 +24,11 @@ trait TemporalValueReader[T]:
 
 object TemporalValueReader:
   private def _parse_fail[T](name: String, s: String, e: Throwable): Consequence[T] =
-    Consequence.valueFormatError(s"$name parse failed: '$s' (${e.getClass.getSimpleName})")
+    Consequence.fail(
+      Taxonomy.valueFormatError,
+      s"$name parse failed (${e.getClass.getSimpleName})",
+      Vector(Descriptor.Facet.Value(Confidential(s)))
+    )
 
   given TemporalValueReader[Instant] with
     def read(v: Any)(using ec: ExecutionContext): Consequence[Instant] = v match

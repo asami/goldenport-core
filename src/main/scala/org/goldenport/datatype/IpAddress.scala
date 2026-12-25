@@ -4,10 +4,13 @@ import java.net.{Inet6Address, InetAddress}
 import io.circe.{Codec, Decoder, Encoder}
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.{Descriptor, Taxonomy}
+import org.goldenport.schema.DataConfidentiality
 
 /*
  * @since   Jul. 15, 2026
- * @version Jul. 15, 2026
+ *  version Jul. 15, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 final case class IpAddress private (value: String) extends StringDataType {
@@ -24,7 +27,7 @@ object IpAddress {
     Decoder.decodeString.emap { value =>
       canonical(value)
         .map(new IpAddress(_))
-        .toRight(s"Invalid IP address value: $value")
+        .toRight("Invalid IP address value")
     },
     Encoder.encodeString.contramap(_.value)
   )
@@ -40,7 +43,11 @@ object IpAddress {
   def parse(p: String): Consequence[IpAddress] =
     canonical(p) match
       case Some(value) => Consequence.success(new IpAddress(value))
-      case None => Consequence.valueInvalid(s"Invalid IP address value: $p")
+      case None => Consequence.fail(
+        Taxonomy.valueInvalid,
+        "Invalid IP address value",
+        Vector(Descriptor.Facet.Value(Confidential(p, DataConfidentiality.Personal)))
+      )
 
   def canonical(p: String): Option[String] = {
     val source = Option(p).map(_.trim).getOrElse("")

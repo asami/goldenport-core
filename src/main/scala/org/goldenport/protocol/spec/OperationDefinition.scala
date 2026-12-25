@@ -3,13 +3,13 @@ package org.goldenport.protocol.spec
 import cats.data.NonEmptyVector
 import java.time.ZonedDateTime
 import org.goldenport.{Conclusion, Consequence}
-import org.goldenport.datatype.I18nMessage
+import org.goldenport.datatype.{Confidential, I18nMessage}
 import org.goldenport.value.BaseContent
 import org.goldenport.http.HttpRequest
-import org.goldenport.observation.Cause
+import org.goldenport.observation.{Cause, Descriptor, Taxonomy}
 import org.goldenport.protocol.Request
 import org.goldenport.protocol.operation.OperationRequest
-import org.goldenport.schema.{CanonicalDataType, Constraint, IntegerDataType, Multiplicity, ValueDomain, XJson, XSemiStructuredData}
+import org.goldenport.schema.{CanonicalDataType, Constraint, DataConfidentiality, IntegerDataType, Multiplicity, ValueDomain, XJson, XSemiStructuredData}
 
 /*
  * @since   Oct.  6, 2018
@@ -25,7 +25,8 @@ import org.goldenport.schema.{CanonicalDataType, Constraint, IntegerDataType, Mu
  *  version Apr. 11, 2026
  *  version Apr. 14, 2026
  *  version May. 11, 2026
- * @version Oct. 28, 2026
+ *  version Oct. 28, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 abstract class OperationDefinition
@@ -95,7 +96,14 @@ abstract class OperationDefinition
       resolveParameter(p).flatMap {
         case ResolvedSingle(v: String, _) => Consequence.success(v)
         case ResolvedSingle(v, _) =>
-          Consequence.argumentInvalid(s"parameter is not a string: ${p.name}=$v")
+          Consequence.fail(
+            Taxonomy.argumentInvalid,
+            "parameter is not a string",
+            Vector(
+              Descriptor.Facet.Parameter.argument(p.name),
+              Descriptor.Facet.Value(Confidential.protect(v, p.confidentiality))
+            )
+          )
         case ResolvedEmpty(_) => Consequence.argumentMissing(p.name)
         case ResolvedMultiple(_, _) => Consequence.argumentInvalid(s"multiple values not allowed: ${p.name}")
       }
@@ -142,10 +150,10 @@ abstract class OperationDefinition
   ): Consequence[Unit] =
     p.domain.datatype match {
       case dt: IntegerDataType =>
-        _validate_integer_domain(values, dt, p.name)
-          .flatMap(_ => _validate_constraints(values, p.constraints, p.name))
+        _validate_integer_domain(values, dt, p.name, p.confidentiality)
+          .flatMap(_ => _validate_constraints(values, p.constraints, p.name, p.confidentiality))
       case _ =>
-        _validate_constraints(values, p.constraints, p.name)
+        _validate_constraints(values, p.constraints, p.name, p.confidentiality)
     }
 
   private def _normalize_values(
@@ -162,15 +170,24 @@ abstract class OperationDefinition
   private def _validate_integer_domain(
     values: Vector[Any],
     dt: IntegerDataType,
-    name: String
+    name: String,
+    confidentiality: DataConfidentiality
   ): Consequence[Unit] = {
     val normalized = values.collect { case v: BigInt => v }
     if (normalized.size != values.size) {
-      Consequence.argumentInvalid(s"argument format error: $name=$values datatype=${dt.name}")
+      Consequence.fail(
+        Taxonomy.argumentInvalid,
+        "argument format error",
+        Vector(
+          Descriptor.Facet.Parameter.argument(name),
+          Descriptor.Facet.Value(Confidential.protect(values, confidentiality)),
+          Descriptor.Facet.DataType(dt)
+        )
+      )
     } else {
       val invalid = normalized.exists(value => !dt.isValid(value))
       if (invalid) {
-        Consequence.argumentDataType(name, normalized, dt)
+        Consequence.argumentDataType(name, Confidential.protect(normalized, confidentiality), dt)
       } else {
         Consequence.success(())
       }
@@ -180,7 +197,8 @@ abstract class OperationDefinition
   private def _validate_constraints(
     values: Vector[Any],
     constraints: Vector[Constraint],
-    name: String
+    name: String,
+    confidentiality: DataConfidentiality
   ): Consequence[Unit] = 
     constraints.headOption match {
       case Some(s) =>
@@ -190,7 +208,7 @@ abstract class OperationDefinition
           }
 
         if (invalid)
-          Consequence.argumentConstraint(name, values, NonEmptyVector(s, constraints.tail))
+          Consequence.argumentConstraint(name, Confidential.protect(values, confidentiality), NonEmptyVector(s, constraints.tail))
         else
           Consequence.success(())
       case None => Consequence.success(())

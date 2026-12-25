@@ -7,11 +7,15 @@ import org.goldenport.convert.ValueReader
 
 /*
  * @since   Jul. 16, 2026
- * @version Jul. 16, 2026
+ *  version Jul. 16, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 abstract class Password() extends StringDataType() {
   import Password._
+
+  override def display: String = Confidential.MASK
+  override def fingerprint: String = Confidential.MASK
 
   protected final def length_min: Int = LENGTH_MIN
   protected final def length_max: Int = LENGTH_MAX
