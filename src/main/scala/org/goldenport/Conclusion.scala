@@ -77,6 +77,22 @@ final class Conclusion private (
     if (parallel.isEmpty) Vector(this) else parallel
 
   /**
+   * The errors that `errors` leaves out because a later error overwrote them,
+   * oldest first. They are for diagnosis, such as in a CallTree.
+   */
+  def overwritten: Vector[Conclusion] = {
+    // Aggregation adjusts the severity, so it does not tell errors apart.
+    def _key_(p: Conclusion) =
+      (p.observation.withSeverity(None), p.interpretation, p.disposition)
+    errors.init.foldLeft(causes.init.toVector) { (history, present) =>
+      history.lastIndexWhere(x => _key_(x) == _key_(present)) match {
+        case -1 => history
+        case i => history.patch(i, Nil, 1)
+      }
+    }
+  }
+
+  /**
    * Returns all causal conclusions in order.
    * If this conclusion is not composite, returns a single-element list.
    */

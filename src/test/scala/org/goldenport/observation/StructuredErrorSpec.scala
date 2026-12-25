@@ -139,6 +139,7 @@ class StructuredErrorSpec extends AnyWordSpec with Matchers {
         Consequence.Failure[Int](a).zip(Consequence.Failure[Int](b)).zip(Consequence.Failure[Int](c))
       )
       combined.errors shouldBe Vector(a, b, c)
+      combined.overwritten shouldBe empty
       combined.withSourcePosition(SourcePosition("x", 1, 1)).errors shouldBe Vector(a, b, c)
       combined.displayMessage shouldBe Vector(a, b, c).map(_.displayMessage).mkString("; ")
       io.circe.parser.parse(combined.toJsonString).toOption
@@ -153,12 +154,14 @@ class StructuredErrorSpec extends AnyWordSpec with Matchers {
       )
       recovered.errors.map(_.observation) shouldBe Vector(c.observation)
       recovered.causes.size shouldBe 3
+      recovered.overwritten.map(_.observation.cause) shouldBe Vector(a, b).map(_.observation.cause)
       (a ++ b).copy(observation = c.observation).errors.map(_.observation) shouldBe Vector(c.observation)
     }
 
     "keep the last one of each history when histories are found side by side" in {
       val combined = b.copy(previous = Some(a)) ++ c
       combined.errors.map(_.observation) shouldBe Vector(b, c).map(_.observation)
+      combined.overwritten.map(_.observation) shouldBe Vector(a.observation)
     }
   }
 

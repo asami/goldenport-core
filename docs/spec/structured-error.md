@@ -69,6 +69,8 @@ Absent and Duplicate are for errors whose taxonomy has another symptom.
   them under `parallel`.
 - **Overwritten:** when an error replaces another one, for example in a recovery, only the
   last one is present. The others stay in its history, `previous` and `causes`.
+- **For diagnosis:** `Conclusion.overwritten` gives the errors that `errors` leaves out,
+  oldest first.
 - When histories are aggregated, the last error of each history is present.
 
 The status of the aggregate is that of its last error, as before.
