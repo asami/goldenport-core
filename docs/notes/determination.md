@@ -65,14 +65,16 @@ From reading the source at `f2831cf`:
 
 ## Extensions
 
-The three additions are decided. The names of the two facets are proposed.
+The three additions are decided. The name `Evidence` is proposed. `Definitions` comes first,
+with structured errors in [PR 2](https://github.com/asami/goldenport-core/pull/2).
 
 The five fields of Conclusion and all present values and codes stay unchanged.
 
 | Addition | Why the present definitions are not enough |
 | --- | --- |
 | `Phenomenon.Evaluation` and `Taxonomy.Symptom.Normal` | Every present value names a problem |
-| `Descriptor.Facet.Evidence` and `Descriptor.Facet.Definitions`, each with one list of identifier, version and path | `Facet.Reference` takes a UniversalId and has no version. Separate `Id` and `FieldPath` facets lose their pairing |
+| `Descriptor.Facet.Evidence`, one list of identifier, version and path for the inputs | `Facet.Reference` takes a UniversalId and has no version. Separate `Id` and `FieldPath` facets lose their pairing |
+| `Descriptor.Facet.Definitions`, one list of the definitions that were evaluated | Same. [PR 2](https://github.com/asami/goldenport-core/pull/2) implements it as a list of `observation.Definition`: kind, optional UniversalId, logical path and optional version |
 | A factory for a successful Conclusion | The present factories make failures |
 
 - Evidence refers to the inputs that decided the value. Definitions refer to what was
@@ -101,14 +103,17 @@ withdrawn. It depends on CORE-11, because the present output of Core has gaps.
 `DataConfidentiality` classifies a field in the schema. No general type was found that
 holds a value with its class.
 
-| Change in CORE-11, details proposed | Effect |
-| --- | --- |
-| A type that holds a value with its `DataConfidentiality` | Masked in every output except `print`. Its name is open |
-| Facets that hold a value, and collections in `Presentable.display`, use the same operation of the value | The masking of the value is kept |
-| Conversion to a Record or JSON gives the masked form | A Conclusion can be written without an error |
+CORE-11 closes these gaps. [PR 2](https://github.com/asami/goldenport-core/pull/2), not merged yet, contains it with
+its specification:
+
+- `org.goldenport.datatype.Confidential[A]` holds a value with its `DataConfidentiality`.
+  Only `expose` and `print` give the raw value. Every other output, including
+  `fingerprint`, a Record and JSON, gives a mask.
+- The facets `Value`, `Expected`, `Actual`, `Limit` and `RecordData`, and collections in
+  `Presentable.display`, keep the mask.
 
 `print` stays raw by its definition, so a log must not use it. A value in a plain type
-cannot be masked by Core. Its supplier has to choose the masked type.
+cannot be masked by Core. Its supplier has to choose `Confidential`.
 
 ## Findings from a trial
 
@@ -144,7 +149,7 @@ The first two documents change with the implementation.
 
 | Question | Proposal |
 | --- | --- |
-| Names of the two facets | `Evidence` and `Definitions` |
-| Whether a Conclusion holds the values that decided a result | Yes, with confidential values in the masked type |
-| Name and place of the masked type | To be settled in CORE-11 |
+| Name of the facet for the inputs | `Evidence` |
+| A rule that was evaluated and not violated | PR 2 defines that a rule named in a failure is a violated rule. In a Determination, a definition only means that it was evaluated. The specification of `Definitions` should state both |
+| Whether a Conclusion holds the values that decided a result | Yes, with confidential values held as `Confidential` |
 | Interpretation of a negative value | Success. The value itself is negative, and a warning uses the severity |

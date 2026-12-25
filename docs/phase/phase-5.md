@@ -16,7 +16,8 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
 - `Determination`, and the type declaration `DeterminationFunction` for a function that
   returns `Consequence[Determination[T]]`.
 - The extension that lets a Conclusion explain a normal evaluation: one value each in
-  Phenomenon and Taxonomy, two facets for references, and a factory.
+  Phenomenon and Taxonomy, a facet for references to the inputs, and a factory. The facet
+  for definitions is part of CORE-11.
 - Confidential values in structured errors: a type that masks a value, and output of
   facets, collections and Records that keeps the masking (CORE-11). This stage is
   independent and goes first.
@@ -35,7 +36,8 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
 ## Dependencies and handoff
 
 CORE-11 depends on no other item, on no CNCF Phase and on no rule type. It can be
-implemented and released before the rest.
+implemented and released before the rest. [PR 2](https://github.com/asami/goldenport-core/pull/2) implements it, together
+with structured errors for ranges, deviations and violated rules.
 
 For CORE-06 to CORE-10, the owner accepts the types together with CNCF P114-04 before
 implementation. A Conclusion that holds values also needs CORE-11. Core then
