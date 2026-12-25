@@ -5,13 +5,26 @@ status=planned
 Plan: [Phase 5](phase-5.md).
 Owner: goldenport-core development.
 
+## Stage: Confidential values in structured errors
+
+Stage Status:
+- Current status: OPEN
+- Owner: goldenport-core development
+- Update rule: Record actual API, specification, validation and release.
+- Closure basis: CORE-11 below. It is independent of the next stage and goes first.
+
+- [ ] CORE-11: A type holds a value with its confidentiality and masks it. A confidential
+      value in this type does not appear in `display`, `show`, `log`, a Record or JSON of
+      a facet, a collection or a Conclusion. JSON output is not an error record. Errors
+      that carry such values are structured errors.
+
 ## Stage: Producer delivery
 
 Stage Status:
 - Current status: OPEN
 - Owner: goldenport-core development
 - Update rule: Record actual API, specification, validation and handoff acceptance.
-- Closure basis: CORE-06–CORE-11 below; no implementation is claimed.
+- Closure basis: CORE-06–CORE-10 below; no implementation is claimed.
 
 - [ ] CORE-06: The owner accepts the names of the facets, and decides whether a
       Conclusion holds values with the masking of CORE-11, in agreement with CNCF P114-04.
@@ -23,9 +36,6 @@ Stage Status:
 - [ ] CORE-09: A list of several references keeps its pairing in a Record and in JSON. The
       types refer to no rule, Fact or runtime type. Existing codes and the specifications
       for failures pass unchanged.
-- [ ] CORE-11 (proposed): A confidential value in the masked type does not appear in
-      `display`, `show`, `log`, a Record or JSON of a facet, a collection or a Conclusion,
-      for a failure and for a Determination. JSON output is not an error record.
 - [ ] CORE-10: The Observation specification and the Conclusion reference include a normal
       evaluation. Independent review is complete, and a released version is handed to CNCF
       with its API and limitations.

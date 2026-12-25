@@ -84,10 +84,13 @@ The five fields of Conclusion and all present values and codes stay unchanged.
 **Decided:** information that goes to a log or similar output uses a data type that masks
 confidential values.
 
+The owner also decided to close the gaps below now, by using structured errors and a data
+type for confidential values in them. This work concerns the present failures and does not
+wait for Determination. It is CORE-11 in [Phase 5](../phase/phase-5.md).
+
 **Proposed:** a Conclusion may hold the values that decided a result, in `Facet.Actual`
 and `Facet.Expected`, beside the references. The earlier proposal to leave values out is
-withdrawn. Masking then depends on Core, where the present output has gaps. They concern
-failures as well as Determinations.
+withdrawn. It depends on CORE-11, because the present output of Core has gaps.
 
 | Output | Present behavior | Basis |
 | --- | --- | --- |
@@ -98,7 +101,7 @@ failures as well as Determinations.
 `DataConfidentiality` classifies a field in the schema. No general type was found that
 holds a value with its class.
 
-| Proposed change | Effect |
+| Change in CORE-11, details proposed | Effect |
 | --- | --- |
 | A type that holds a value with its `DataConfidentiality` | Masked in every output except `print`. Its name is open |
 | Facets that hold a value, and collections in `Presentable.display`, use the same operation of the value | The masking of the value is kept |
@@ -143,5 +146,5 @@ The first two documents change with the implementation.
 | --- | --- |
 | Names of the two facets | `Evidence` and `Definitions` |
 | Whether a Conclusion holds the values that decided a result | Yes, with confidential values in the masked type |
-| Name and place of the masked type | To be settled with CNCF P114-04 |
+| Name and place of the masked type | To be settled in CORE-11 |
 | Interpretation of a negative value | Success. The value itself is negative, and a warning uses the severity |

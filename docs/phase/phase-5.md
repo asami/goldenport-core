@@ -17,8 +17,9 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
   returns `Consequence[Determination[T]]`.
 - The extension that lets a Conclusion explain a normal evaluation: one value each in
   Phenomenon and Taxonomy, two facets for references, and a factory.
-- Proposed: a type that masks a confidential value, and output of facets, collections and
-  Records that keeps the masking.
+- Confidential values in structured errors: a type that masks a value, and output of
+  facets, collections and Records that keeps the masking (CORE-11). This stage is
+  independent and goes first.
 - The wording of the Observation specification and the Conclusion reference.
 
 ## Outside this Phase
@@ -27,16 +28,21 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
   of rule. CNCF owns them.
 - The conversion of a negative value into a failure. The consumer owns it.
 - Changes to the structure of Consequence or Conclusion, to existing values and codes, or
-  to the meaning of failures. The proposed masking changes the text output of a failure
+  to the meaning of failures. The masking changes the text output of a failure
   that holds a confidential value.
 - Joining the Conclusions of several Determinations.
 
 ## Dependencies and handoff
 
-The owner accepts the types together with CNCF P114-04 before implementation. Core then
+CORE-11 depends on no other item, on no CNCF Phase and on no rule type. It can be
+implemented and released before the rest.
+
+For CORE-06 to CORE-10, the owner accepts the types together with CNCF P114-04 before
+implementation. A Conclusion that holds values also needs CORE-11. Core then
 returns a released version to CNCF, and does not wait for the completion of a consumer's
 Phase.
 
 [Phase 4](phase-4.md) is independent. Its scope, IDs and priority are unchanged, and
-neither Phase waits for the other. The closed Phase 2.9 is not reopened. This plan
-authorizes no implementation, execution or publication.
+neither Phase waits for the other. The closed Phase 2.9 is not reopened. The owner has asked for
+the correction in CORE-11. For the other items this plan authorizes no implementation,
+execution or publication.
