@@ -22,20 +22,25 @@ Rationale: [Why a successful evaluation carries a Conclusion](../journal/2026/12
   `Consequence[Determination[T]]`.
 - Information that Conclusion lacks is added to Conclusion, not to Determination or to
   another type.
+- `DeterminationFunction` is a type declaration, not a class.
 - Returning a Determination inside a Consequence is the normal form, not a restriction.
 
-## Proposed types
+## Types
 
 ```scala
 final case class Determination[+T](value: T, conclusion: Conclusion) {
   def map[U](f: T => U): Determination[U] = Determination(f(value), conclusion)
 }
 
-abstract class DeterminationFunction[-A, +T] {
-  def evaluate(input: A): Consequence[Determination[T]]
-  final def apply(input: A): Consequence[T] = evaluate(input).map(_.value)
-}
+type DeterminationFunction[-A, +T] = A => Consequence[Determination[T]]
 ```
+
+Any function of this shape is a DeterminationFunction, so an implementation needs no base
+class. A caller that needs only the value writes `f(input).map(_.value)`.
+
+A function value has no identifier or version. **Proposed:** whoever registers the
+function holds them, and the evaluator writes them into the Conclusion. CNCF P114-04
+settles this for rules.
 
 `zip` and `flatMap` are not offered on Determination. Joining two explanations needs a
 rule that no present use requires, and dropping one silently would be wrong.
@@ -107,6 +112,5 @@ The first two documents change with the implementation.
 
 | Question | Proposal |
 | --- | --- |
-| Name of the function type | `DeterminationFunction`, after the type that it returns |
 | Names of the new values and facets | As above |
 | Interpretation of a negative value | Success. The value itself is negative, and a warning uses the severity |

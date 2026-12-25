@@ -21,6 +21,14 @@ value alone. A false rule is a successful evaluation, so there was no place for 
 | A new metadata type with a reason, evidence and definitions | The owner preferred Conclusion, which already defines classification, cause, severity and output. Two vocabularies for an explanation would have to be kept in step |
 | Hold missing information in the new type | The owner decided to extend Conclusion, so that an explanation has one form for success and failure |
 
+## Function type
+
+An abstract class with a definition, an `evaluate` method and an `apply` method for the
+value alone was considered. The owner chose a type declaration. An ordinary function can
+then be used without a base class, and generated and external implementations have the
+same form. In return, a function cannot name its own definition, so its identifier and
+version have to be held by whoever registers it.
+
 ## Name
 
 `Result` was the first name. It matches the example that the Consequence rules forbid, and
@@ -36,5 +44,5 @@ stands well beside Consequence, Conclusion, Observation and Disposition.
   phenomenon and taxonomy do not, so a small extension is needed.
 - A Conclusion that explains a success must be converted before it is used as a failure.
   Forgetting this would produce a failure with web code 200.
-- `Consequence[Determination[T]]` is a second level around the value. `apply` gives
-  callers that do not need the reason the usual `Consequence[T]`.
+- `Consequence[Determination[T]]` is a second level around the value. A caller
+  that does not need the reason maps it to the usual `Consequence[T]`.

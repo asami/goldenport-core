@@ -13,7 +13,8 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
 
 ## Scope
 
-- `Determination`, and the function type that returns `Consequence[Determination[T]]`.
+- `Determination`, and the type declaration `DeterminationFunction` for a function that
+  returns `Consequence[Determination[T]]`.
 - The extension that lets a Conclusion explain a normal evaluation: one value each in
   Phenomenon and Taxonomy, two facets for references, and a factory.
 - The wording of the Observation specification and the Conclusion reference.
