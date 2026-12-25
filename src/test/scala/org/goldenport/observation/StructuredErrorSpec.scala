@@ -129,6 +129,39 @@ class StructuredErrorSpec extends AnyWordSpec with Matchers {
     }
   }
 
+  "Several errors" should {
+    val a = _conclusion(Consequence.argumentMissing("a"))
+    val b = _conclusion(Consequence.argumentOutOfRange("b", ValueRange.atMost(1), 2))
+    val c = _conclusion(Consequence.argumentMissing("c"))
+
+    "all be present when they are found side by side" in {
+      val combined = _conclusion(
+        Consequence.Failure[Int](a).zip(Consequence.Failure[Int](b)).zip(Consequence.Failure[Int](c))
+      )
+      combined.errors shouldBe Vector(a, b, c)
+      combined.withSourcePosition(SourcePosition("x", 1, 1)).errors shouldBe Vector(a, b, c)
+      combined.displayMessage shouldBe Vector(a, b, c).map(_.displayMessage).mkString("; ")
+      io.circe.parser.parse(combined.toJsonString).toOption
+        .flatMap(_.hcursor.downField("parallel").values).map(_.size) shouldBe Some(3)
+    }
+
+    "leave only the last one when it overwrites the others" in {
+      val overwritten = b.copy(previous = Some(a))
+      overwritten.errors.map(_.observation) shouldBe Vector(b.observation)
+      val recovered = _conclusion(
+        Consequence.Failure[Int](a ++ b).recoverWith(_ => Consequence.Failure(c))
+      )
+      recovered.errors.map(_.observation) shouldBe Vector(c.observation)
+      recovered.causes.size shouldBe 3
+      (a ++ b).copy(observation = c.observation).errors.map(_.observation) shouldBe Vector(c.observation)
+    }
+
+    "keep the last one of each history when histories are found side by side" in {
+      val combined = b.copy(previous = Some(a)) ++ c
+      combined.errors.map(_.observation) shouldBe Vector(b, c).map(_.observation)
+    }
+  }
+
   "Constraint" should {
     "give the common range and the deviation" in {
       val constraints = Vector(Constraint.MinInclusive(1), Constraint.MaxExclusive(10))

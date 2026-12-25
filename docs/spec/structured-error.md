@@ -60,6 +60,19 @@ Absent and Duplicate are for errors whose taxonomy has another symptom.
   They do not mean a violation.
 - One facet holds the whole list, because a Record written as JSON cannot repeat a key.
 
+## Several errors
+
+`Conclusion.errors` gives the errors to present.
+
+- **Side by side:** errors that are aggregated with `zip`, `++` or `combine`, such as those of
+  several arguments, are all present in order. `display` shows them all, and the Record has
+  them under `parallel`.
+- **Overwritten:** when an error replaces another one, for example in a recovery, only the
+  last one is present. The others stay in its history, `previous` and `causes`.
+- When histories are aggregated, the last error of each history is present.
+
+The status of the aggregate is that of its last error, as before.
+
 ## API
 
 ```scala
