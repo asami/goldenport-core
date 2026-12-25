@@ -23,6 +23,8 @@ Rationale: [Why a successful evaluation carries a Conclusion](../journal/2026/12
 - Information that Conclusion lacks is added to Conclusion, not to Determination or to
   another type.
 - `DeterminationFunction` is a type declaration, not a class.
+- Conclusion gains three things: values for a normal evaluation, facets for the inputs and
+  definitions with their versions, and a factory for a successful Conclusion.
 - Returning a Determination inside a Consequence is the normal form, not a restriction.
 
 ## Types
@@ -61,7 +63,9 @@ From reading the source at `f2831cf`:
 | A warning | `Severity.Warn` in the optional Assessment |
 | A departure from what was expected | `Phenomenon.Deviation` |
 
-## Proposed extensions
+## Extensions
+
+The three additions are decided. The names of the two facets are proposed.
 
 The five fields of Conclusion and all present values and codes stay unchanged.
 
@@ -73,7 +77,7 @@ The five fields of Conclusion and all present values and codes stay unchanged.
 
 - Evidence refers to the inputs that decided the value. Definitions refer to what was
   evaluated. Core does not know what an identifier or path means to a consumer.
-- References hold no value of an input. A copied value could reach a reader without
+- **Proposed, not decided:** references hold no value of an input. A copied value could reach a reader without
   permission, or stay in a log. The `Value`, `Actual`, `Expected`, `Limit`, `Input` and
   `RecordData` facets can hold one, and the types cannot prevent it. A consumer that needs
   this guarantee has to test it.
@@ -112,5 +116,6 @@ The first two documents change with the implementation.
 
 | Question | Proposal |
 | --- | --- |
-| Names of the new values and facets | As above |
+| Names of the two facets | `Evidence` and `Definitions` |
+| Whether evidence may hold the values of the inputs | No, references only |
 | Interpretation of a negative value | Success. The value itself is negative, and a warning uses the severity |
