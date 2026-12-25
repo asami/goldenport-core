@@ -77,10 +77,35 @@ The five fields of Conclusion and all present values and codes stay unchanged.
 
 - Evidence refers to the inputs that decided the value. Definitions refer to what was
   evaluated. Core does not know what an identifier or path means to a consumer.
-- **Proposed, not decided:** references hold no value of an input. A copied value could reach a reader without
-  permission, or stay in a log. The `Value`, `Actual`, `Expected`, `Limit`, `Input` and
-  `RecordData` facets can hold one, and the types cannot prevent it. A consumer that needs
-  this guarantee has to test it.
+- Evidence and Definitions hold references only, never a value.
+
+## Confidential values
+
+**Decided:** information that goes to a log or similar output uses a data type that masks
+confidential values.
+
+**Proposed:** a Conclusion may hold the values that decided a result, in `Facet.Actual`
+and `Facet.Expected`, beside the references. The earlier proposal to leave values out is
+withdrawn. Masking then depends on Core, where the present output has gaps. They concern
+failures as well as Determinations.
+
+| Output | Present behavior | Basis |
+| --- | --- | --- |
+| `display`, `show` and `log` of a facet that holds a value | The raw value, even if its type masks itself. `Actual`, `Expected`, `Limit` and `Value` define only `print`, and `Presentable` uses `print` for the others by default | Source, and a trial with `Actual` |
+| `Presentable.display` of a collection | The raw elements, because collections go to `print`. `Presentable.show` of a list masks them | Source and trial |
+| `toJsonString` of a Conclusion that holds a masked type | The value does not appear, but the whole output is an error record | Trial |
+
+`DataConfidentiality` classifies a field in the schema. No general type was found that
+holds a value with its class.
+
+| Proposed change | Effect |
+| --- | --- |
+| A type that holds a value with its `DataConfidentiality` | Masked in every output except `print`. Its name is open |
+| Facets that hold a value, and collections in `Presentable.display`, use the same operation of the value | The masking of the value is kept |
+| Conversion to a Record or JSON gives the masked form | A Conclusion can be written without an error |
+
+`print` stays raw by its definition, so a log must not use it. A value in a plain type
+cannot be masked by Core. Its supplier has to choose the masked type.
 
 ## Findings from a trial
 
@@ -117,5 +142,6 @@ The first two documents change with the implementation.
 | Question | Proposal |
 | --- | --- |
 | Names of the two facets | `Evidence` and `Definitions` |
-| Whether evidence may hold the values of the inputs | No, references only |
+| Whether a Conclusion holds the values that decided a result | Yes, with confidential values in the masked type |
+| Name and place of the masked type | To be settled with CNCF P114-04 |
 | Interpretation of a negative value | Success. The value itself is negative, and a warning uses the severity |

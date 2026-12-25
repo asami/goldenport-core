@@ -17,6 +17,8 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
   returns `Consequence[Determination[T]]`.
 - The extension that lets a Conclusion explain a normal evaluation: one value each in
   Phenomenon and Taxonomy, two facets for references, and a factory.
+- Proposed: a type that masks a confidential value, and output of facets, collections and
+  Records that keeps the masking.
 - The wording of the Observation specification and the Conclusion reference.
 
 ## Outside this Phase
@@ -25,7 +27,8 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
   of rule. CNCF owns them.
 - The conversion of a negative value into a failure. The consumer owns it.
 - Changes to the structure of Consequence or Conclusion, to existing values and codes, or
-  to the meaning of failures.
+  to the meaning of failures. The proposed masking changes the text output of a failure
+  that holds a confidential value.
 - Joining the Conclusions of several Determinations.
 
 ## Dependencies and handoff
