@@ -6,6 +6,8 @@ import org.goldenport.protocol.spec.*
 import org.goldenport.protocol.handler.ProtocolHandler
 import org.goldenport.protocol.handler.egress.Egress
 import org.goldenport.protocol.handler.projection.ProjectionKind
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Dec. 28, 2025
@@ -37,7 +39,11 @@ case class Protocol(
       handler.ingresses.ingress(a).asInstanceOf[Consequence[I]]
     // Future: Add cases for HttpRequest, etc.
     case _ =>
-      Consequence.protocolInvalid(s"Unsupported ingress input: ${input.getClass.getName}")
+      Consequence.protocolInvalid(
+        Descriptor.Facet.Name("ingress.input"),
+        Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+        Descriptor.Facet.ClassName(input.getClass.getName)
+      )
   }
 
   /**

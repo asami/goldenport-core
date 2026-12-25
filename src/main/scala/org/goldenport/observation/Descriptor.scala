@@ -5,11 +5,12 @@ import cats.implicits._
 import cats.data.NonEmptyVector
 import java.net.URI
 import org.goldenport.text.Presentable
-import org.goldenport.datatype.{Identifier, IdentifierBase}
+import org.goldenport.datatype.{Confidential, Identifier, IdentifierBase}
 import org.goldenport.id.UniversalId
 import org.goldenport.record.Record
 import org.goldenport.schema.DataType
 import org.goldenport.schema.Constraint
+import org.goldenport.schema.{DeviationKind, ValueRange}
 import org.goldenport.util.SmEnum
 import org.goldenport.util.StringUtils
 
@@ -24,7 +25,8 @@ import org.goldenport.util.StringUtils
  *  version Mar. 13, 2026
  *  version Apr. 29, 2026
  * version Aug. 10, 2026
- * @version Nov. 30, 2026
+ *  version Nov. 30, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 case class Descriptor(
@@ -60,6 +62,25 @@ case class Descriptor(
     facets.collect {
       case Facet.Constraint(cs) => cs
     }.headOption
+
+  def getRange: Option[ValueRange[Any]] =
+    facets.collectFirst {
+      case Facet.Range(range) => range
+    }
+
+  def getDeviations: Vector[DeviationKind] =
+    facets.collect {
+      case Facet.Deviation(kinds) => kinds
+    }.flatten.distinct
+
+  def getDefinitions: Vector[Definition] =
+    facets.collect {
+      case Facet.Definitions(definitions) => definitions
+    }.flatten
+
+  /** The definitions of the kind Rule. */
+  def getRules: Vector[Definition] =
+    getDefinitions.filter(_.kind == Definition.Kind.Rule)
 
   def toRecord: Record = facets.foldMap(_.toRecord)
 }
@@ -151,8 +172,9 @@ object Descriptor {
 
     case class Value(value: Any) extends Facet {
       def print: String = s"value:${Presentable.print(value)}"
+      override def display: String = s"value:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("value" -> value)
+      def toRecord: Record = Record.data("value" -> Confidential.mask(value))
     }
 
     case class FieldPath(path: String) extends Facet {
@@ -163,20 +185,60 @@ object Descriptor {
 
     case class Expected(value: Any) extends Facet {
       def print: String = s"expected:${Presentable.print(value)}"
+      override def display: String = s"expected:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("expected" -> value)
+      def toRecord: Record = Record.data("expected" -> Confidential.mask(value))
     }
 
     case class Actual(value: Any) extends Facet {
       def print: String = s"actual:${Presentable.print(value)}"
+      override def display: String = s"actual:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("actual" -> value)
+      def toRecord: Record = Record.data("actual" -> Confidential.mask(value))
     }
 
     case class Limit(value: Any) extends Facet {
       def print: String = s"limit:${Presentable.print(value)}"
+      override def display: String = s"limit:${Presentable.display(value)}"
 
-      def toRecord: Record = Record.data("limit" -> value)
+      def toRecord: Record = Record.data("limit" -> Confidential.mask(value))
+    }
+
+    /** The permitted range of the value, length or count. */
+    case class Range(range: ValueRange[Any]) extends Facet {
+      def print: String = s"range:${range.print}"
+      override def display: String = s"range:${range.display}"
+
+      def toRecord: Record = Record.data("range" -> range.toRecord)
+    }
+
+    /**
+     * How the value deviates from what is required. A value with several
+     * elements can deviate in several ways, so one facet holds all kinds.
+     */
+    case class Deviation(kinds: Vector[DeviationKind]) extends Facet {
+      def print: String = s"deviation:${kinds.map(_.value).mkString(",")}"
+
+      def toRecord: Record = Record.data("deviation" -> kinds.map(_.value))
+    }
+    object Deviation {
+      def apply(kind: DeviationKind, kinds: DeviationKind*): Deviation =
+        Deviation((kind +: kinds).toVector.distinct)
+    }
+
+    /**
+     * The definitions that decided the result. In a failure, each definition
+     * of the kind Rule is a rule that caused the failure, and the cause kind
+     * Policy tells that it was violated.
+     */
+    case class Definitions(definitions: Vector[Definition]) extends Facet {
+      def print: String = s"definitions:${definitions.map(_.print).mkString(",")}"
+
+      def toRecord: Record = Record.data("definitions" -> definitions.map(_.toRecord))
+    }
+    object Definitions {
+      def apply(definition: Definition, definitions: Definition*): Definitions =
+        Definitions((definition +: definitions).toVector)
     }
 
     case class Policy(name: String) extends Facet {
@@ -294,9 +356,10 @@ object Descriptor {
 
     case class RecordData(record: Record) extends Facet {
       def print: String = s"""record:${record.print}"""
+      override def display: String = s"""record:${record.display}"""
       override def show: String = s"""record:${record.show}"""
 
-      def toRecord: Record = Record.data("record" -> record)
+      def toRecord: Record = Record.data("record" -> Confidential.mask(record))
     }
 
     case class Component(name: String) extends Facet {

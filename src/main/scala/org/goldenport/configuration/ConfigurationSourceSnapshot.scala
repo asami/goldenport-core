@@ -1,6 +1,8 @@
 package org.goldenport.configuration
 
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Aug.  2, 2026
@@ -31,19 +33,34 @@ object ConfigurationSourceAdmission {
     sourceType: Option[String] = None
   ): Consequence[ConfigurationSourceAdmission[A]] =
     if (origin == null)
-      Consequence.configurationInvalid("configuration source origin is required")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("source.origin"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     else if (!_is_required_text(layer))
-      Consequence.configurationInvalid("configuration source layer is required")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("source.layer"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     else if (!_is_required_text(sourceIdentity))
-      Consequence.configurationInvalid("configuration source identity is required")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("source.identity"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     else if (sourceRank < 0)
-      Consequence.configurationInvalid("configuration source rank is invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("source.rank"))
     else if (!_is_required_text(collisionDomain))
-      Consequence.configurationInvalid("configuration source collision domain is required")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("source.collisionDomain"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     else if (load == null)
-      Consequence.configurationInvalid("configuration source loader is required")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("source.loader"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
     else if (sourceType == null || sourceType.exists(x => !_is_required_text(x)))
-      Consequence.configurationInvalid("configuration source type is invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("source.type"))
     else
       Consequence.success(
         new ConfigurationSourceAdmission(
@@ -79,7 +96,7 @@ object ConfigurationSourceSnapshot {
     value: A
   ): Consequence[ConfigurationSourceSnapshot[A]] =
     if (admission == null || value == null || sourceOrdinal < 0)
-      Consequence.configurationInvalid("configuration source snapshot is invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("source.snapshot"))
     else
       Consequence.success(
         new ConfigurationSourceSnapshot(
@@ -112,7 +129,7 @@ object ConfigurationSourceSnapshots {
     admissions: Vector[ConfigurationSourceAdmission[A]]
   ): Consequence[ConfigurationSourceSnapshots[A]] =
     if (admissions == null || admissions.exists(_ == null))
-      Consequence.configurationInvalid("configuration source admissions are invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("source.admissions"))
     else
       admissions.zipWithIndex.foldLeft(Consequence.success(Vector.empty[ConfigurationSourceSnapshot[A]])) {
         case (acc, (admission, ordinal)) =>
@@ -127,7 +144,7 @@ object ConfigurationSourceSnapshots {
     values: Vector[(ConfigurationSourceAdmission[A], A)]
   ): Consequence[ConfigurationSourceSnapshots[A]] =
     if (values == null || values.exists { case (admission, value) => admission == null || value == null })
-      Consequence.configurationInvalid("configuration source snapshot values are invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("source.snapshot.values"))
     else
       values.zipWithIndex.foldLeft(Consequence.success(Vector.empty[ConfigurationSourceSnapshot[A]])) {
         case (acc, ((admission, value), ordinal)) =>

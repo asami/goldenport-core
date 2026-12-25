@@ -7,6 +7,8 @@ import cats.implicits.*
 import io.circe.{Codec, Decoder, Encoder}
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Apr.  9, 2026
@@ -42,7 +44,10 @@ object Urn {
 
   given ValueReader[Urn] with
     def readC(v: Any): Consequence[Urn] = Option(v) match
-      case None => Consequence.valueInvalid("Invalid Urn value: null")
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name("Urn"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case Some(value) => value match
         case u: Urn => Consequence.success(u)
         case uri: URI => parse(uri.toString)
@@ -56,7 +61,11 @@ object Urn {
     if (validate_urn(normalized))
       Consequence.success(Instance(normalized))
     else
-      Consequence.valueInvalid(s"Invalid URN: $s")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("Urn"),
+        Descriptor.Facet.Deviation(DeviationKind.FormatMismatch),
+        Descriptor.Facet.Actual(Confidential(s))
+      )
   }
 
   def validate_urn(s: String): Boolean =

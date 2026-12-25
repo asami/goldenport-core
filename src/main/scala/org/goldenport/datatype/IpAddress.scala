@@ -4,10 +4,14 @@ import java.net.{Inet6Address, InetAddress}
 import io.circe.{Codec, Decoder, Encoder}
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.{Descriptor, Taxonomy}
+import org.goldenport.schema.DataConfidentiality
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Jul. 15, 2026
- * @version Jul. 15, 2026
+ *  version Jul. 15, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 final case class IpAddress private (value: String) extends StringDataType {
@@ -24,14 +28,17 @@ object IpAddress {
     Decoder.decodeString.emap { value =>
       canonical(value)
         .map(new IpAddress(_))
-        .toRight(s"Invalid IP address value: $value")
+        .toRight("Invalid IP address value")
     },
     Encoder.encodeString.contramap(_.value)
   )
 
   given ValueReader[IpAddress] with
     def readC(p: Any): Consequence[IpAddress] = Option(p) match
-      case None => Consequence.valueInvalid("Invalid IP address value: null")
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name("IpAddress"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case Some(value) => value match
         case address: IpAddress => Consequence.success(address)
         case s: String => parse(s)
@@ -40,7 +47,11 @@ object IpAddress {
   def parse(p: String): Consequence[IpAddress] =
     canonical(p) match
       case Some(value) => Consequence.success(new IpAddress(value))
-      case None => Consequence.valueInvalid(s"Invalid IP address value: $p")
+      case None => Consequence.fail(
+        Taxonomy.valueInvalid,
+        "Invalid IP address value",
+        Vector(Descriptor.Facet.Value(Confidential(p, DataConfidentiality.Personal)))
+      )
 
   def canonical(p: String): Option[String] = {
     val source = Option(p).map(_.trim).getOrElse("")

@@ -9,6 +9,8 @@ import scala.util.control.NonFatal
 import org.goldenport.Consequence
 import org.goldenport.bag.Bag
 import org.goldenport.vfs.FileSystemView
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Apr. 30, 2026
@@ -55,7 +57,11 @@ object FileBundle {
         _zip_file_system_view(Files.readAllBytes(file))
       } catch {
         case NonFatal(e) =>
-          Consequence.argumentInvalid(s"filebundle zip view failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+          Consequence.argumentInvalid(
+            Descriptor.Facet.Parameter.argument("body"),
+            Descriptor.Facet.Reason("zip-view-failed"),
+            Descriptor.Facet.Exception(e)
+          )
       }
   }
 
@@ -68,7 +74,11 @@ object FileBundle {
         _zip_file_system_view(_bag_bytes(body.value))
       } catch {
         case NonFatal(e) =>
-          Consequence.argumentInvalid(s"filebundle zip view failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+          Consequence.argumentInvalid(
+            Descriptor.Facet.Parameter.argument("body"),
+            Descriptor.Facet.Reason("zip-view-failed"),
+            Descriptor.Facet.Exception(e)
+          )
       }
   }
 
@@ -84,7 +94,12 @@ object FileBundle {
       case body: MimeBody => _validate_mime_body(body).map(_ => ZipMime(body))
       case path: Path => create(name, path)
       case text: String => create(name, Paths.get(text))
-      case other => Consequence.argumentInvalid(s"filebundle parameter ${name} must be a directory, file, or zip path: ${other}")
+      case other => Consequence.argumentInvalid(
+        Descriptor.Facet.Parameter.argument(name),
+        Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+        Descriptor.Facet.Expected("directory, file, or zip path"),
+        Descriptor.Facet.Actual(Confidential(other))
+      )
     }
 
   def create(
@@ -93,9 +108,18 @@ object FileBundle {
   ): Consequence[FileBundle] = {
     val root = path.toAbsolutePath.normalize()
     if (!Files.exists(root)) {
-      Consequence.argumentInvalid(s"filebundle parameter ${name} path does not exist: ${root}")
+      Consequence.argumentInvalid(
+        Descriptor.Facet.Parameter.argument(name),
+        Descriptor.Facet.Reason("path-not-found"),
+        Descriptor.Facet.Actual(root)
+      )
     } else if (Files.isSymbolicLink(root)) {
-      Consequence.argumentInvalid(s"filebundle parameter ${name} symbolic link is not supported: ${root}")
+      Consequence.argumentInvalid(
+        Descriptor.Facet.Parameter.argument(name),
+        Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+        Descriptor.Facet.Reason("symbolic-link"),
+        Descriptor.Facet.Actual(root)
+      )
     } else if (Files.isDirectory(root)) {
       _validate_directory(name, root).map(Directory(_))
     } else if (Files.isRegularFile(root)) {
@@ -104,7 +128,12 @@ object FileBundle {
       else
         Consequence.success(SingleFile(root))
     } else {
-      Consequence.argumentInvalid(s"filebundle parameter ${name} must be a directory, file, or zip path: ${root}")
+      Consequence.argumentInvalid(
+        Descriptor.Facet.Parameter.argument(name),
+        Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+        Descriptor.Facet.Expected("directory, file, or zip path"),
+        Descriptor.Facet.Actual(root)
+      )
     }
   }
 
@@ -127,12 +156,20 @@ object FileBundle {
     try {
       val files = _directory_files(root)
       if (files.isEmpty)
-        Consequence.argumentInvalid(s"filebundle parameter ${name} directory is empty")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument(name),
+          Descriptor.Facet.Deviation(DeviationKind.Empty),
+          Descriptor.Facet.Reason("directory-empty")
+        )
       else
         Consequence.success(root)
     } catch {
       case NonFatal(e) =>
-        Consequence.argumentInvalid(s"filebundle parameter ${name} directory validation failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument(name),
+          Descriptor.Facet.Reason("directory-validation-failed"),
+          Descriptor.Facet.Exception(e)
+        )
     }
 
   private def _validate_zip_file(
@@ -143,7 +180,11 @@ object FileBundle {
       _validate_zip_bytes(name, Files.readAllBytes(file)).map(_ => file)
     } catch {
       case NonFatal(e) =>
-        Consequence.argumentInvalid(s"filebundle parameter ${name} zip read failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument(name),
+          Descriptor.Facet.Reason("zip-read-failed"),
+          Descriptor.Facet.Exception(e)
+        )
     }
 
   private def _validate_mime_body(
@@ -154,10 +195,19 @@ object FileBundle {
         _validate_zip_bytes("body", _bag_bytes(body.value))
       } catch {
         case NonFatal(e) =>
-          Consequence.argumentInvalid(s"filebundle parameter body zip read failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+          Consequence.argumentInvalid(
+            Descriptor.Facet.Parameter.argument("body"),
+            Descriptor.Facet.Reason("zip-read-failed"),
+            Descriptor.Facet.Exception(e)
+          )
       }
     } else {
-      Consequence.argumentInvalid(s"filebundle parameter body must be application/zip: ${body.contentType.header}")
+      Consequence.argumentInvalid(
+        Descriptor.Facet.Parameter.argument("body"),
+        Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+        Descriptor.Facet.Expected("application/zip"),
+        Descriptor.Facet.Actual(body.contentType.header)
+      )
     }
 
   private def _zip_directory(
@@ -167,7 +217,11 @@ object FileBundle {
       Consequence.success(_zip_mime_body(_zip_directory_bytes(root)))
     } catch {
       case NonFatal(e) =>
-        Consequence.argumentInvalid(s"filebundle parameter zip failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument("filebundle"),
+          Descriptor.Facet.Reason("zip-failed"),
+          Descriptor.Facet.Exception(e)
+        )
     }
 
   private def _single_file(
@@ -177,7 +231,11 @@ object FileBundle {
       Consequence.success(_zip_mime_body(_zip_single_file_bytes(file)))
     } catch {
       case NonFatal(e) =>
-        Consequence.argumentInvalid(s"filebundle parameter zip failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument("filebundle"),
+          Descriptor.Facet.Reason("zip-failed"),
+          Descriptor.Facet.Exception(e)
+        )
     }
 
   private def _existing_zip(
@@ -188,7 +246,11 @@ object FileBundle {
       _validate_zip_bytes("body", bytes).map(_ => _zip_mime_body(bytes))
     } catch {
       case NonFatal(e) =>
-        Consequence.argumentInvalid(s"filebundle parameter zip read failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument("filebundle"),
+          Descriptor.Facet.Reason("zip-read-failed"),
+          Descriptor.Facet.Exception(e)
+        )
     }
 
   private def _zip_mime_body(bytes: Array[Byte]): MimeBody =
@@ -221,8 +283,13 @@ object FileBundle {
       var entry = in.getNextEntry
       while (entry != null) {
         _zip_entry_name_error(entry.getName) match {
-          case Some(message) =>
-            return Consequence.argumentInvalid(s"filebundle parameter ${name} ${message}: ${entry.getName}")
+          case Some(reason) =>
+            return Consequence.argumentInvalid(
+              Descriptor.Facet.Parameter.argument(name),
+              Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+              Descriptor.Facet.Reason(reason),
+              Descriptor.Facet.Actual(entry.getName)
+            )
           case None =>
             ()
         }
@@ -234,10 +301,18 @@ object FileBundle {
       if (hasFile)
         Consequence.success(())
       else
-        Consequence.argumentInvalid(s"filebundle parameter ${name} zip must contain at least one file")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument(name),
+          Descriptor.Facet.Deviation(DeviationKind.Empty),
+          Descriptor.Facet.Reason("zip-empty")
+        )
     } catch {
       case NonFatal(e) =>
-        Consequence.argumentInvalid(s"filebundle parameter ${name} zip is invalid: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument(name),
+          Descriptor.Facet.Reason("zip-is-invalid"),
+          Descriptor.Facet.Exception(e)
+        )
     } finally {
       in.close()
     }
@@ -249,11 +324,11 @@ object FileBundle {
     val normalized = Option(entryName).getOrElse("").replace('\\', '/')
     val segments = normalized.split('/').toVector.filter(_.nonEmpty)
     if (normalized.trim.isEmpty)
-      Some("zip entry name is empty")
+      Some("zip-entry-name-empty")
     else if (normalized.startsWith("/") || normalized.matches("^[A-Za-z]:.*"))
-      Some("zip entry must be relative")
+      Some("zip-entry-not-relative")
     else if (segments.exists(_ == ".."))
-      Some("zip entry escapes bundle root")
+      Some("zip-entry-outside-root")
     else
       None
   }
@@ -312,7 +387,11 @@ object FileBundle {
       _validate_zip_bytes("body", bytes).map(_ => ZipFileBundleView(_read_zip_entries(bytes)))
     } catch {
       case NonFatal(e) =>
-        Consequence.argumentInvalid(s"filebundle zip view failed: ${Option(e.getMessage).getOrElse(e.getClass.getSimpleName)}")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Parameter.argument("body"),
+          Descriptor.Facet.Reason("zip-view-failed"),
+          Descriptor.Facet.Exception(e)
+        )
     }
 
   private def _read_zip_entries(bytes: Array[Byte]): Map[Path, Array[Byte]] = {

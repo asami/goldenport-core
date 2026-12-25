@@ -3,7 +3,8 @@ package org.goldenport.text.tc
 /*
  * @since   Oct.  3, 2025
  *  version Oct.  7, 2025
- * @version Jan. 15, 2026
+ *  version Jan. 15, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 trait Present[-A] {
@@ -12,7 +13,7 @@ trait Present[-A] {
   def show(a: A): String
   def literal(a: A): Option[String] = None
   def embed(a: A, width: Int = 16): String =
-    ??? // StringUtils.toEmbedConsole(display(a), width)
+    org.goldenport.text.Presentable.embed(display(a), width)
 
   // Optional (mirror OO
   def pretty(a: A): String = display(a)
@@ -47,6 +48,9 @@ object Present {
     def print(a: A)   = a.print
     def display(a: A) = a.display
     def show(a: A)    = a.show
+    override def embed(a: A, width: Int = 16): String = a.embed(width)
+    override def log(a: A): String = a.log
+    override def fingerprint(a: A): String = a.fingerprint
     override def literal(a: A) = a.getLiteral
 }
 

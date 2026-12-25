@@ -2,6 +2,9 @@ package org.goldenport.convert
 
 import io.circe.{Codec, Decoder, DecodingFailure, Encoder, Json}
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
+import org.goldenport.schema.ValueRange
 
 /*
  * Typed correspondence between a value and its explicitly assigned integer code.
@@ -24,14 +27,21 @@ object NumericCodeCodec {
     def encodeC(value: A): Consequence[Int] = Consequence.run {
       codeOf(value) match {
         case Some(code) => Consequence.success(code)
-        case None => Consequence.valueInvalid("No numeric code is assigned to the value")
+        case None => Consequence.valueInvalid(
+          Descriptor.Facet.Name("NumericCode"),
+          Descriptor.Facet.Deviation(DeviationKind.NotAllowed)
+        )
       }
     }
 
     def decodeC(code: Int): Consequence[A] = Consequence.run {
       valueOf(code) match {
         case Some(value) => Consequence.success(value)
-        case None => Consequence.valueInvalid(s"Unknown numeric code: $code")
+        case None => Consequence.valueInvalid(
+          Descriptor.Facet.Name("NumericCode"),
+          Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+          Descriptor.Facet.Actual(code)
+        )
       }
     }
   }
@@ -41,7 +51,11 @@ object NumericCodeCodec {
       val result = Consequence.run {
         cursor.value.asNumber.flatMap(_.toBigDecimal).filter(_.isWhole).filter(_.isValidInt) match {
           case Some(number) => codec.decodeC(number.toInt)
-          case None => Consequence.valueInvalid("Expected an exact JSON integer in the Int range")
+          case None => Consequence.valueInvalid(
+            Descriptor.Facet.Name("NumericCode"),
+            Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+            Descriptor.Facet.Range(ValueRange.between(Int.MinValue, Int.MaxValue))
+          )
         }
       }
       result match {

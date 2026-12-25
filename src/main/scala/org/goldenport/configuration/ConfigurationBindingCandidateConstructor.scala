@@ -1,6 +1,8 @@
 package org.goldenport.configuration
 
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Aug.  2, 2026
@@ -55,7 +57,7 @@ object ConfigurationBindingCandidateInput {
   ): Consequence[ConfigurationBindingCandidateInput[T]] =
     if (parameter == null || target == null || rawValue == null || inputPath == null ||
       inputSpelling == null || evidence == null)
-      Consequence.configurationInvalid("configuration binding candidate input is invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("binding.candidate.input"))
     else
       Consequence.success(
         new Typed(
@@ -81,7 +83,7 @@ object ConfigurationBindingCandidateBatch {
     inputs: Vector[ConfigurationBindingCandidateInput[T]]
   ): Consequence[ConfigurationBindingCandidateBatch[T]] =
     if (snapshot == null || inputs == null || inputs.exists(_ == null))
-      Consequence.configurationInvalid("configuration binding candidate batch is invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("binding.candidate.batch"))
     else
       Consequence.success(new ConfigurationBindingCandidateBatch(snapshot, inputs))
 }
@@ -91,12 +93,15 @@ object ConfigurationBindingCandidateConstructor {
     batches: Vector[ConfigurationBindingCandidateBatch[T]]
   ): Consequence[ConfigurationBindingCandidates[T]] =
     if (batches == null || batches.exists(_ == null))
-      Consequence.configurationInvalid("configuration binding candidate batches are invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("binding.candidate.batches"))
     else
       _construct(batches).flatMap { candidates =>
         val identities = candidates.map(x => (x._1.collisionDomain, x._2.parameter.id, x._2.target))
         if (identities.distinct.size != identities.size)
-          Consequence.configurationInvalid("configuration binding candidates contain a duplicate canonical parameter and target")
+          Consequence.configurationInvalid(
+            Descriptor.Facet.FieldPath("binding.candidates"),
+            Descriptor.Facet.Deviation(DeviationKind.Duplicate)
+          )
         else
           ConfigurationBindingCandidates.from(candidates.map(_._2))
       }

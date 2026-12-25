@@ -6,6 +6,7 @@ import org.goldenport.convert.ValueReader
 import org.goldenport.convert.TemporalValueReader
 import org.goldenport.context.ExecutionContext
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
 
 /**
  * ResolvedConfig represents the result of configuration resolution.
@@ -41,7 +42,7 @@ case class ResolvedConfiguration(
       case Some(value) =>
         reader.readConfiguration(value, _unwrap(value)) match {
           case Some(v) => Consequence.success(Some(v))
-          case None => Consequence.configurationInvalid(s"Invalid value for key: $key")
+          case None => Consequence.configurationInvalid(Descriptor.Facet.Key(key))
         }
     }
   }

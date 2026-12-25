@@ -17,7 +17,8 @@ import org.xml.sax.InputSource
  * @since   Feb.  7, 2026
  *  version Apr. 11, 2026
  *  version Jul. 21, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 class RecordDecoder(
@@ -342,17 +343,17 @@ class RecordDecoder(
   private def _parse_tsl_block(block: String): Record = {
     val fields = scala.collection.mutable.ArrayBuffer.empty[(String, Any)]
     val seen = scala.collection.mutable.Set.empty[String]
-    block.linesIterator.foreach { line =>
+    block.linesIterator.zipWithIndex.foreach { (line, index) =>
       val trimmed = line.trim
       if (trimmed.isEmpty) ()
       else {
         val idx = trimmed.indexOf(':')
         if (idx < 0)
-          throw new IllegalArgumentException(s"Malformed TSL line: $line")
+          throw new IllegalArgumentException(s"Malformed TSL line: ${index + 1}")
         val key = trimmed.substring(0, idx).trim
         val value = trimmed.substring(idx + 1).trim
         if (key.isEmpty)
-          throw new IllegalArgumentException(s"Malformed TSL line: $line")
+          throw new IllegalArgumentException(s"Malformed TSL line: ${index + 1}")
         if (seen.contains(key))
           throw new IllegalArgumentException(s"Duplicate TSL key: $key")
         seen += key

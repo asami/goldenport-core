@@ -2,6 +2,8 @@ package org.goldenport.datatype
 
 import io.circe.{Codec, Decoder, Encoder}
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /** An opaque identifier whose spelling is assigned by an external system.
   * Valid values are preserved verbatim up to 4 KiB in UTF-8. Encode them separately
@@ -27,7 +29,10 @@ object ExternalId {
 
   def create(value: String): Consequence[ExternalId] =
     if (isValidValue(value)) Consequence.success(Instance(value))
-    else Consequence.valueInvalid("Invalid external identifier")
+    else Consequence.valueInvalid(
+      Descriptor.Facet.Name("ExternalId"),
+      Descriptor.Facet.Deviation(DeviationKind.FormatMismatch)
+    )
 
   given Codec[ExternalId] = Codec.from(
     Decoder.decodeString.emap(text =>

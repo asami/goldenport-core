@@ -18,6 +18,8 @@ abstract class Text() extends StringDataType() {
 object Text {
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
   val LENGTH_MIN = 0
   val LENGTH_MAX = 8192
@@ -27,7 +29,10 @@ import org.goldenport.convert.ValueReader
 
   given ValueReader[Text] with
     def readC(v: Any): Consequence[Text] = Option(v) match
-      case None => Consequence.valueInvalid("Invalid Text value: null")
+      case None => Consequence.valueInvalid(
+        Descriptor.Facet.Name("Text"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case Some(value) => value match
         case t: Text => Consequence.success(t)
         case s: String => Consequence.success(Text(s))

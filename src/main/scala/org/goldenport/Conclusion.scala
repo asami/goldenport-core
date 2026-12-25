@@ -15,6 +15,7 @@ import org.goldenport.observation.Descriptor
 import org.goldenport.text.Presentable
 import org.goldenport.schema.DataType
 import org.goldenport.schema.Constraint
+import org.goldenport.schema.DeviationKind
 import org.goldenport.http.HttpRequest
 
 /*
@@ -28,7 +29,8 @@ import org.goldenport.http.HttpRequest
  *  version May. 11, 2026
  *  version Aug. 10, 2026
  * version Oct. 19, 2026
- * @version Nov. 30, 2026
+ *  version Nov. 30, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 final class Conclusion private (
@@ -36,7 +38,8 @@ final class Conclusion private (
   val observation: Observation,
   val interpretation: Interpretation,
   val disposition: Disposition,
-  val previous: Option[Conclusion] = None
+  val previous: Option[Conclusion],
+  val parallel: Vector[Conclusion]
 ) extends Presentable {
   val status: Conclusion.Status =
     initialStatus.materialize(this)
@@ -48,10 +51,30 @@ final class Conclusion private (
     disposition: Disposition = this.disposition,
     previous: Option[Conclusion] = this.previous
   ): Conclusion =
-    Conclusion(status, observation, interpretation, disposition, previous)
+    new Conclusion(
+      status,
+      observation,
+      interpretation,
+      disposition,
+      previous,
+      // A new observation or history makes another error, which overwrites the parallel ones.
+      if ((observation eq this.observation) && (previous eq this.previous)) parallel
+      else Vector.empty
+    )
+
+  private def _with_parallel(p: Vector[Conclusion]): Conclusion =
+    new Conclusion(status, observation, interpretation, disposition, previous, p)
 
   def withSourcePosition(p: SourcePosition): Conclusion =
-    copy(observation = observation.withSourcePosition(p))
+    copy(observation = observation.withSourcePosition(p))._with_parallel(parallel)
+
+  /**
+   * The errors to present. Errors found side by side, such as those of several
+   * arguments, are all present in order. An error that overwrites others is
+   * present alone, and its history stays in `previous`.
+   */
+  def errors: Vector[Conclusion] =
+    if (parallel.isEmpty) Vector(this) else parallel
 
   /**
    * Returns all causal conclusions in order.
@@ -71,7 +94,10 @@ final class Conclusion private (
     Conclusion.combine(this, other)
 
   def displayMessage: String =
-    observation.getEffectiveMessage.getOrElse(observation.show)
+    if (parallel.isEmpty)
+      observation.getEffectiveMessage.getOrElse(observation.show)
+    else
+      parallel.map(_.displayMessage).mkString("; ")
 
   def getException: Option[Throwable] =
     observation.exception
@@ -87,7 +113,8 @@ final class Conclusion private (
       observation.isMatch(rhs.observation) &&
       interpretation == rhs.interpretation &&
       disposition == rhs.disposition &&
-      previous == rhs.previous
+      previous == rhs.previous &&
+      parallel == rhs.parallel
   )
 
 
@@ -100,7 +127,9 @@ final class Conclusion private (
   // for test migration
   def cause: Cause = observation.cause
 
-  def toCategoryArgument = copy(observation = observation.toCategoryArgument)
+  def toCategoryArgument: Conclusion =
+    copy(observation = observation.toCategoryArgument)
+      ._with_parallel(parallel.map(_.toCategoryArgument))
 
   def toRecord: Record = {
     Record.data(
@@ -109,7 +138,8 @@ final class Conclusion private (
       "interpretation" -> interpretation.toRecord,
       "disposition" -> disposition.toRecord
     ) ++ Record.dataOption(
-      "previous" -> previous.map(_.toRecord)
+      "previous" -> previous.map(_.toRecord),
+      "parallel" -> Option.when(parallel.nonEmpty)(parallel.map(_.copy(previous = None).toRecord))
     )
   }
 
@@ -123,12 +153,13 @@ final class Conclusion private (
         observation == that.observation &&
         interpretation == that.interpretation &&
         disposition == that.disposition &&
-        previous == that.previous
+        previous == that.previous &&
+        parallel == that.parallel
     case _ => false
   }
 
   override def hashCode: Int =
-    (status, observation, interpretation, disposition, previous).hashCode
+    (status, observation, interpretation, disposition, previous, parallel).hashCode
 }
 
 object Conclusion {
@@ -139,7 +170,7 @@ object Conclusion {
     disposition: Disposition,
     previous: Option[Conclusion] = None
   ): Conclusion =
-    new Conclusion(status, observation, interpretation, disposition, previous)
+    new Conclusion(status, observation, interpretation, disposition, previous, Vector.empty)
 
   def unapply(p: Conclusion): Option[(Conclusion.Status, Observation, Interpretation, Disposition, Option[Conclusion])] =
     Some((p.status, p.observation, p.interpretation, p.disposition, p.previous))
@@ -317,6 +348,7 @@ object Conclusion {
    * Minimal conclusion for library-level validation failures.
    * No runtime metadata, no side effects.
    */
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def simple(message: String): Conclusion = {
     val observationmessage = Some(message)
     val observation = _make_observation(
@@ -335,6 +367,9 @@ object Conclusion {
     )
   }
 
+  /**
+   * Aggregates errors that were found side by side. `errors` gives them in order.
+   */
   def combine(a: Conclusion, b: Conclusion): Conclusion = {
     val as = a.causes
     val bs = b.causes
@@ -344,6 +379,7 @@ object Conclusion {
       current.copy(previous = Some(acc))
     }
     combined.copy(observation = combined.observation.withSeverity(maxseverity))
+      ._with_parallel(a.errors ++ b.errors)
   }
 
   // Recovery links causes without promoting the returned failure's severity.
@@ -367,7 +403,7 @@ object Conclusion {
       val oldest = if (first.previous.isEmpty) first else first.copy(previous = None)
       retained.tail.foldLeft(oldest) { (previous, current) =>
         if (current.previous.exists(_ eq previous)) current
-        else current.copy(previous = Some(previous))
+        else current.copy(previous = Some(previous))._with_parallel(current.parallel)
       }
     }
   }
@@ -601,6 +637,7 @@ object Conclusion {
       Disposition.serviceUnavailable
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def securityAuthenticationRequired(message: String): Conclusion =
     Conclusion(
       Status(),
@@ -609,6 +646,7 @@ object Conclusion {
       Disposition.fix
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def securityPermissionDenied(message: String): Conclusion =
     Conclusion(
       Status(),
@@ -708,9 +746,17 @@ object Conclusion {
     )
 
   def argumentConstraint(name: String, value: Any, cs: NonEmptyVector[Constraint]): Conclusion =
+    argumentConstraint(name, value, cs, Vector.empty)
+
+  def argumentConstraint(
+    name: String,
+    value: Any,
+    cs: NonEmptyVector[Constraint],
+    deviations: Vector[DeviationKind]
+  ): Conclusion =
     Conclusion(
       Status(),
-      Observation.argumentConstraint(name, value, cs),
+      Observation.argumentConstraint(name, value, cs, deviations),
       Interpretation.argumentConstraint,
       Disposition.argumentConstraint
     )
