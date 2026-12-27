@@ -129,6 +129,18 @@ class StructuredErrorSpec extends AnyWordSpec with Matchers {
     }
   }
 
+  "A described error" should {
+    "present its facets instead of the message of the exception" in {
+      val e = new IllegalStateException("raw detail")
+      val described = _conclusion(
+        Consequence.resourceInvalid[Int](Descriptor.Facet.Reason("archive-is-unreadable"), Descriptor.Facet.Exception(e))
+      )
+      described.displayMessage should include("archive-is-unreadable")
+      described.getException shouldBe Some(e)
+      _conclusion(Consequence.resourceInvalid[Int](Descriptor.Facet.Exception(e))).displayMessage shouldBe "raw detail"
+    }
+  }
+
   "Several errors" should {
     val a = _conclusion(Consequence.argumentMissing("a"))
     val b = _conclusion(Consequence.argumentOutOfRange("b", ValueRange.atMost(1), 2))

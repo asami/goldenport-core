@@ -40,8 +40,21 @@ case class Descriptor(
 
   def add(p: Descriptor.Facet) = copy(facets = facets :+ p)
 
+  /**
+   * The message, or that of the exception when no facet describes the error.
+   * The message of an exception can have a raw value, so facets come first.
+   */
   def getEffectiveMessage: Option[String] =
-    getMessage orElse getException.flatMap(e => Option(e.getMessage))
+    getMessage orElse {
+      if (_is_described) None
+      else getException.flatMap(e => Option(e.getMessage))
+    }
+
+  private def _is_described: Boolean =
+    facets.exists {
+      case _: Facet.Reason | _: Facet.Deviation | _: Facet.Definitions => true
+      case _ => false
+    }
 
   def getMessage: Option[String] =
     facets.collect {
