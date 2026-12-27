@@ -90,6 +90,8 @@ class StructuredErrorSpec extends AnyWordSpec with Matchers {
       _conclusion(Consequence.securityAuthenticationRequired(facet)).status.webCode.code shouldBe 401
       _conclusion(Consequence.serviceUnavailable(facet)).status.webCode.code shouldBe 503
       _conclusion(Consequence.entityNotFound(facet)).status.webCode.code shouldBe 404
+      _conclusion(Consequence.operationInvalid(facet)).status shouldBe
+        _conclusion(Consequence.operationInvalid("x")).status
     }
   }
 

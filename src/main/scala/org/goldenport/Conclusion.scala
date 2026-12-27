@@ -785,6 +785,14 @@ object Conclusion {
       Disposition.operationInvalid
     )
 
+  def operationInvalid(facets: Seq[Descriptor.Facet]): Conclusion =
+    Conclusion(
+      Status(),
+      Observation.rejection(Taxonomy.operationInvalid, Cause.structured(facets)),
+      Interpretation.operationInvalid,
+      Disposition.operationInvalid
+    )
+
   def resourceInconsistency(pos: SourcePosition): Conclusion =
     Conclusion(
       Status(),

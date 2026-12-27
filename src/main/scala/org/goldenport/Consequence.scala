@@ -1066,6 +1066,12 @@ object Consequence {
   ): Consequence.Failure[A] =
     Failures.operationIllegal(name, facets, pos)
 
+  inline def operationInvalid[A](facet: Descriptor.Facet, facets: Descriptor.Facet*): Consequence.Failure[A] =
+    operationInvalid(facet +: facets, SourcePositionMacro.position())
+
+  def operationInvalid[A](facets: Seq[Descriptor.Facet], pos: SourcePosition): Consequence.Failure[A] =
+    Consequence.Failure(Conclusion.operationInvalid(facets).withSourcePosition(pos))
+
   inline def operationInvalid[A](name: String): Consequence.Failure[A] =
     operationInvalid(name, SourcePositionMacro.position())
 
