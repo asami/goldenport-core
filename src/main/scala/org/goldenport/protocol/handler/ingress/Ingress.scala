@@ -19,6 +19,7 @@ import org.goldenport.protocol.spec.ParameterDefinition
 import org.goldenport.protocol.spec.ServiceDefinitionGroup
 import org.goldenport.http.HttpRequest
 import org.goldenport.schema.Multiplicity
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Dec. 28, 2025
@@ -246,7 +247,8 @@ abstract class ArgsIngress(
 
   def encode(args: Array[String]): Consequence[Request] =
     Consequence.protocolInvalid(
-      "ArgsIngress.encode(args) requires ServiceDefinitionGroup; use encode(services, args)"
+      Descriptor.Facet.Name("ArgsIngress.encode"),
+      Descriptor.Facet.Reason("service-definitions-required")
     )
 
   protected final case class ParsedArgs(
@@ -534,7 +536,11 @@ object ArgsIngress {
           case "http" | "https" =>
             _resolve_http(uri, httpAction)
           case other =>
-            Consequence.resourceUnsupported(s"Unsupported @ref scheme: ${other}")
+            Consequence.resourceUnsupported(
+              Descriptor.Facet.Name("@ref.scheme"),
+              Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+              Descriptor.Facet.Actual(other)
+            )
         }
       }
     }
@@ -596,11 +602,18 @@ object ArgsIngress {
       } else if (scheme == "") {
         Consequence.success(Paths.get(ref).toUri)
       } else {
-        Consequence.resourceUnsupported(s"Unsupported @ref scheme: ${scheme}")
+        Consequence.resourceUnsupported(
+          Descriptor.Facet.Name("@ref.scheme"),
+          Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+          Descriptor.Facet.Actual(scheme)
+        )
       }
     } catch {
       case NonFatal(e) =>
-        Consequence.resourceInvalid(e.getMessage)
+        Consequence.resourceInvalid(
+          Descriptor.Facet.Name("@ref"),
+          Descriptor.Facet.Deviation(DeviationKind.FormatMismatch)
+        )
     }
   }
 }

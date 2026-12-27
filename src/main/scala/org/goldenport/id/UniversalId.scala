@@ -5,6 +5,9 @@ import java.time.format.DateTimeFormatter
 // import org.goldenport.text.Presentable
 import org.goldenport.Consequence
 import org.goldenport.datatype.IdentifierBase
+import org.goldenport.datatype.Confidential
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Dec. 31, 2025
@@ -262,7 +265,11 @@ object UniversalId {
     expectedkind: String
   ): Consequence[Parts] = {
     if (!_valid_label(expectedkind))
-      Consequence.valueInvalid(s"Invalid expected kind label: '$expectedkind'")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("UniversalId.expectedKind"),
+        Descriptor.Facet.Deviation(DeviationKind.FormatMismatch),
+        Descriptor.Facet.Actual(expectedkind)
+      )
     else {
       val tokens = value.split("-").toVector
 
@@ -288,7 +295,11 @@ object UniversalId {
             expectedkind
           )
         case _ =>
-          Consequence.valueFormatError(s"Invalid UniversalId format: '$value'")
+          Consequence.valueFormatError(
+            Descriptor.Facet.Name("UniversalId"),
+            Descriptor.Facet.Deviation(DeviationKind.FormatMismatch),
+            Descriptor.Facet.Actual(Confidential(value))
+          )
       }
     }
   }
@@ -303,17 +314,41 @@ object UniversalId {
     expectedkind: String
   ): Consequence[Parts] = {
     if (kind != expectedkind)
-      Consequence.valueInvalid(s"Invalid kind: expected '$expectedkind' but was '$kind'")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("UniversalId.kind"),
+        Descriptor.Facet.Deviation(DeviationKind.Mismatch),
+        Descriptor.Facet.Expected(expectedkind),
+        Descriptor.Facet.Actual(Confidential(kind))
+      )
     else if (!_valid_label(major))
-      Consequence.valueInvalid(s"Invalid label in major: '$major'")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("UniversalId.major"),
+        Descriptor.Facet.Deviation(DeviationKind.FormatMismatch),
+        Descriptor.Facet.Actual(Confidential(major))
+      )
     else if (!_valid_label(minor))
-      Consequence.valueInvalid(s"Invalid label in minor: '$minor'")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("UniversalId.minor"),
+        Descriptor.Facet.Deviation(DeviationKind.FormatMismatch),
+        Descriptor.Facet.Actual(Confidential(minor))
+      )
     else if (!_valid_label(kind))
-      Consequence.valueInvalid(s"Invalid label in kind: '$kind'")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("UniversalId.kind"),
+        Descriptor.Facet.Deviation(DeviationKind.FormatMismatch),
+        Descriptor.Facet.Actual(Confidential(kind))
+      )
     else if (subkind.exists(x => !_valid_label(x)))
-      Consequence.valueInvalid(s"Invalid label in subkind: '${subkind.get}'")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("UniversalId.subkind"),
+        Descriptor.Facet.Deviation(DeviationKind.FormatMismatch),
+        Descriptor.Facet.Actual(Confidential(subkind.get))
+      )
     else if (entropy.isEmpty)
-      Consequence.valueInvalid("Entropy must not be empty")
+      Consequence.valueInvalid(
+        Descriptor.Facet.Name("UniversalId.entropy"),
+        Descriptor.Facet.Deviation(DeviationKind.Empty)
+      )
     else
       Consequence(timestamplabel.toLong)
         .map(ts => Instant.ofEpochMilli(ts))

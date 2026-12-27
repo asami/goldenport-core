@@ -7,12 +7,15 @@ import cats.syntax.all.*
 import io.circe.{Codec, Decoder, Encoder, HCursor, Json}
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.{Descriptor, Taxonomy}
+import org.goldenport.schema.DataConfidentiality
 
 /*
  * @since   Sep. 17, 2025
  *  version Nov. 19, 2025
  *  version Feb. 19, 2026
- * @version Apr. 14, 2026
+ *  version Apr. 14, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 abstract class Age() extends NonNegativeInt() {
@@ -34,8 +37,8 @@ object Age {
             createC(s.trim.toInt)
           catch
             case _: NumberFormatException =>
-              Consequence.valueInvalid(s"Invalid Age value: $s")
-        case _ => Consequence.valueInvalid(s"Invalid Age value: $v")
+              _invalid(s)
+        case _ => _invalid(v)
 
   // Age is serialized as an integer.
   // Decoder uses emap so validation errors can be returned later.
@@ -55,5 +58,12 @@ object Age {
 
   def createC(p: Int): Consequence[Age] = Consequence(Instance(p))
 
-  def parse(p: String): Consequence[Age] = Consequence.run(createC(p.toInt))
+  def parse(p: String): Consequence[Age] = p.toIntOption.fold(_invalid(p))(createC)
+
+  private def _invalid(value: Any): Consequence[Age] =
+    Consequence.fail(
+      Taxonomy.valueInvalid,
+      "Invalid Age value",
+      Vector(Descriptor.Facet.Value(Confidential(value, DataConfidentiality.Personal)))
+    )
 }

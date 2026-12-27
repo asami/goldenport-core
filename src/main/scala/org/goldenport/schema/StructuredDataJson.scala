@@ -5,13 +5,15 @@ import cats.data.NonEmptyVector
 import io.circe.{Json, JsonObject}
 import io.circe.parser
 import org.goldenport.Consequence
+import org.goldenport.datatype.Confidential
 import org.goldenport.record.Record
 
 /*
  * Canonical JSON conversion for structured schema values.
  *
  * @since   Oct.  5, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 private[goldenport] object StructuredDataJson {
@@ -109,6 +111,7 @@ private[goldenport] object StructuredDataJson {
 
   private def _normalize_value(value: Any): Consequence[Any] = {
     value match {
+      case value: Confidential[?] => Consequence.success(value.display)
       case record: Record => normalize(record)
       case values: NonEmptyVector[?] => _normalize_array(values.toVector)
       case values: Seq[?] => _normalize_array(values)

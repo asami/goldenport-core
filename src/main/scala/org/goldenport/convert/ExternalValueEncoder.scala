@@ -9,12 +9,15 @@ import org.goldenport.datatype.*
 import org.goldenport.record.{Record, RecordPresentable}
 import org.goldenport.text.Presentable
 import org.goldenport.value.*
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * External Record-construction projection, distinct from canonical datatype validation.
  *
  * @since   Oct. 18, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec. 25, 2026
  */
 object ExternalValueEncoder {
   type Adapter = PartialFunction[Any, Consequence[Any]]
@@ -25,7 +28,10 @@ object ExternalValueEncoder {
     Consequence.run(_encode(value, adapter))
 
   private def _encode(value: Any, adapter: Adapter): Consequence[Any] = value match {
-    case null => Consequence.valueInvalid("Null external value")
+    case null => Consequence.valueInvalid(
+      Descriptor.Facet.Name("external-value"),
+      Descriptor.Facet.Deviation(DeviationKind.Absent)
+    )
     case json: Json => Consequence.success(json)
     case record: Record => Consequence.success(record)
     case None => Consequence.success(None)
@@ -34,9 +40,17 @@ object ExternalValueEncoder {
          _: BigInt | _: BigDecimal | _: java.math.BigInteger | _: java.math.BigDecimal =>
       Consequence.success(value)
     case number: Float if !number.isNaN && !number.isInfinity => Consequence.success(number)
-    case _: Float => Consequence.valueInvalid("Nonfinite external number")
+    case _: Float => Consequence.valueInvalid(
+      Descriptor.Facet.Name("external-value"),
+      Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+      Descriptor.Facet.Expected("finite number")
+    )
     case number: Double if !number.isNaN && !number.isInfinity => Consequence.success(number)
-    case _: Double => Consequence.valueInvalid("Nonfinite external number")
+    case _: Double => Consequence.valueInvalid(
+      Descriptor.Facet.Name("external-value"),
+      Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+      Descriptor.Facet.Expected("finite number")
+    )
     case character: Char => Consequence.success(character.toString)
     case values: NonEmptyVector[?] => _encode_elements(values.toVector, adapter)
     case values: scala.collection.Seq[?] => _encode_elements(values.toVector, adapter)
@@ -45,7 +59,11 @@ object ExternalValueEncoder {
     case values: scala.collection.Map[?, ?] =>
       Consequence.zipN(values.toVector.map {
         case (key: String, child) => encodeC(child, adapter).map(key -> _)
-        case _ => Consequence.valueInvalid("External Map requires String keys")
+        case _ => Consequence.valueInvalid(
+          Descriptor.Facet.Name("external-value.key"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+          Descriptor.Facet.Expected("string")
+        )
       }).map(_.toMap)
     case text: I18nLabel => Consequence(text.toI18nString.toRecord)
     case text: I18nTitle => Consequence(text.toI18nString.toRecord)
@@ -73,12 +91,24 @@ object ExternalValueEncoder {
     case other => adapter.lift(other) match {
       case Some(result) => result
       case None => other match {
+        case _: Confidential[?] =>
+          Consequence.valueInvalid(
+            Descriptor.Facet.Name("external-value"),
+            Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+            Descriptor.Facet.Reason("confidential-value-requires-exposure")
+          )
         case presentable: RecordPresentable => _record(presentable)
         case presentable: Presentable => Consequence(presentable.print).flatMap { text =>
-          if (java.util.Objects.isNull(text)) Consequence.valueInvalid("Null external presentation")
+          if (java.util.Objects.isNull(text)) Consequence.valueInvalid(
+            Descriptor.Facet.Name("external-value.presentation"),
+            Descriptor.Facet.Deviation(DeviationKind.Absent)
+          )
           else Consequence.success(text)
         }
-        case _ => Consequence.valueInvalid("Unsupported external value")
+        case _ => Consequence.valueInvalid(
+          Descriptor.Facet.Name("external-value"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch)
+        )
       }
     }
   }
@@ -86,8 +116,14 @@ object ExternalValueEncoder {
   private def _encode_elements(values: Vector[Any], adapter: Adapter): Consequence[Any] =
     Consequence.zipN(values.map { value =>
       encodeC(value, adapter).flatMap {
-        case None => Consequence.valueInvalid("Absent external sequence element")
-        case child if java.util.Objects.isNull(child) => Consequence.valueInvalid("Null external sequence element")
+        case None => Consequence.valueInvalid(
+          Descriptor.Facet.Name("external-value.element"),
+          Descriptor.Facet.Deviation(DeviationKind.Absent)
+        )
+        case child if java.util.Objects.isNull(child) => Consequence.valueInvalid(
+          Descriptor.Facet.Name("external-value.element"),
+          Descriptor.Facet.Deviation(DeviationKind.Absent)
+        )
         case child => Consequence.success(child)
       }
     }).map(_.toVector)
@@ -99,7 +135,10 @@ object ExternalValueEncoder {
 
   private def _record(value: RecordPresentable): Consequence[Any] =
     Consequence(value.toRecord()).flatMap { record =>
-      if (java.util.Objects.isNull(record)) Consequence.valueInvalid("Null external Record presentation")
+      if (java.util.Objects.isNull(record)) Consequence.valueInvalid(
+        Descriptor.Facet.Name("external-value.record"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       else Consequence.success(record)
     }
 }

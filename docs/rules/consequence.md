@@ -66,6 +66,14 @@ All exceptions must be normalized into `Conclusion`.
 
 ---
 
+### MUST describe an error with facets
+
+- MUST tell the target, the deviation, the range and the rule with facets.
+- MUST NOT use a form that takes only a message in new code. These forms are deprecated.
+- See [Structured Error](../spec/structured-error.md).
+
+---
+
 ## SHOULD Rules
 
 ### SHOULD prefer explicit API over implicit behavior

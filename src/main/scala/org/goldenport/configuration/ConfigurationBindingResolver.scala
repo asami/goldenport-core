@@ -1,6 +1,8 @@
 package org.goldenport.configuration
 
 import org.goldenport.Consequence
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Aug.  3, 2026
@@ -21,7 +23,7 @@ object ConfigurationBindingResolutionContext {
     targets: Vector[T]
   ): Consequence[ConfigurationBindingResolutionContext[T]] =
     if (targets == null || targets.isEmpty || targets.exists(_ == null) || targets.distinct.size != targets.size)
-      Consequence.configurationInvalid("configuration binding resolution targets are invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("binding.resolution.targets"))
     else
       Consequence.success(new ConfigurationBindingResolutionContext(targets))
 }
@@ -37,7 +39,7 @@ object ConfigurationBindingResolver {
     context: ConfigurationBindingResolutionContext[T]
   ): Consequence[ConfigurationBindingCollection[T]] =
     if (candidates == null || context == null)
-      Consequence.configurationInvalid("configuration binding resolution input is invalid")
+      Consequence.configurationInvalid(Descriptor.Facet.FieldPath("binding.resolution.input"))
     else {
       val eligible = candidates.bindings.flatMap { candidate =>
         context.specificityOf(candidate.target).map(CandidateScore(candidate, _))
@@ -76,7 +78,10 @@ object ConfigurationBindingResolver {
             }
         }.flatMap {
           case Some(binding) => Consequence.success(binding)
-          case None => Consequence.configurationInvalid("configuration binding resolution has no eligible candidate")
+          case None => Consequence.configurationInvalid(
+            Descriptor.Facet.FieldPath("binding.resolution.candidates"),
+            Descriptor.Facet.Deviation(DeviationKind.Empty)
+          )
           }
       }
     }
@@ -91,9 +96,15 @@ object ConfigurationBindingResolver {
       } =>
         Consequence.success(())
       case Some(_) =>
-        Consequence.configurationInvalid("configuration binding resolution requires the original parameter witness")
+        Consequence.configurationInvalid(
+          Descriptor.Facet.FieldPath("binding.resolution.parameter"),
+          Descriptor.Facet.Deviation(DeviationKind.Mismatch)
+        )
       case None =>
-        Consequence.configurationInvalid("configuration binding resolution has no eligible candidate")
+        Consequence.configurationInvalid(
+          Descriptor.Facet.FieldPath("binding.resolution.candidates"),
+          Descriptor.Facet.Deviation(DeviationKind.Empty)
+        )
     }
 
   private def _source_winner[T](
@@ -102,7 +113,10 @@ object ConfigurationBindingResolver {
     val maximum = candidates.map(_.specificity).max
     val winners = candidates.filter(_.specificity == maximum)
     if (winners.size != 1)
-      Consequence.configurationInvalid("configuration binding resolution has conflicting same-source candidates")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("binding.resolution.candidates"),
+        Descriptor.Facet.Deviation(DeviationKind.Duplicate)
+      )
     else
       Consequence.success(winners.head.candidate)
   }
@@ -112,7 +126,10 @@ object ConfigurationBindingResolver {
     previous: ConfigurationBinding[?, T]
   ): Consequence[ConfigurationBinding[?, T]] =
     if (!(candidate.parameter.asInstanceOf[AnyRef] eq previous.parameter.asInstanceOf[AnyRef]))
-      Consequence.configurationInvalid("configuration binding resolution requires the original parameter witness")
+      Consequence.configurationInvalid(
+        Descriptor.Facet.FieldPath("binding.resolution.parameter"),
+        Descriptor.Facet.Deviation(DeviationKind.Mismatch)
+      )
     else
       ConfigurationBinding.overrideWith(
         candidate.asInstanceOf[ConfigurationBindingCandidate[Any, T]],

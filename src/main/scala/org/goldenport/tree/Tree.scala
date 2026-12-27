@@ -2,7 +2,9 @@ package org.goldenport.tree
 
 import org.goldenport.Consequence
 import org.goldenport.datatype.PathName
+import org.goldenport.observation.Descriptor
 import org.goldenport.record.{Field, Record}
+import org.goldenport.schema.DeviationKind
 import scala.collection.mutable.LinkedHashMap
 
 /*
@@ -248,7 +250,7 @@ object Tree {
   private def _from_record_dir[A](record: Record): Consequence[TreeDir[A]] = {
     val builder = new TreeBuilderNode
     val result =
-      record.fields.foldLeft[Either[String, Unit]](Right(())) { (acc, field) =>
+      record.fields.foldLeft[Either[Vector[Descriptor.Facet], Unit]](Right(())) { (acc, field) =>
         acc.flatMap { _ =>
           field.value match {
             case Field.Value.Single(v) =>
@@ -258,7 +260,7 @@ object Tree {
       }
 
     result match {
-      case Left(err) => Consequence.valueInvalid(err)
+      case Left(err) => Consequence.valueInvalid(err.head, err.tail*)
       case Right(_) => Consequence.success(builder.toTreeDir[A])
     }
   }
@@ -267,9 +269,9 @@ object Tree {
     node: TreeBuilderNode,
     segments: Vector[String],
     value: Any
-  ): Either[String, Unit] = {
+  ): Either[Vector[Descriptor.Facet], Unit] = {
     if (segments.isEmpty) {
-      Left("empty path segment is not allowed")
+      Left(Vector(Descriptor.Facet.Name("path"), Descriptor.Facet.Deviation(DeviationKind.Empty)))
     } else {
       val head = segments.head
       val tail = segments.tail
@@ -278,14 +280,14 @@ object Tree {
         value match {
           case r: Record =>
             if (child.leaf.isDefined)
-              Left(_conflict_message(segments))
+              Left(_conflict_facets(segments))
             else {
               child.isDirectory = true
               _insert_record_fields(child, r)
             }
           case other =>
             if (child.isDirectory || child.leaf.isDefined)
-              Left(_conflict_message(segments))
+              Left(_conflict_facets(segments))
             else {
               child.leaf = Some(other)
               Right(())
@@ -293,7 +295,7 @@ object Tree {
         }
       } else {
         if (child.leaf.isDefined)
-          Left(_conflict_message(segments))
+          Left(_conflict_facets(segments))
         else {
           child.isDirectory = true
           _insert_field(child, tail, value)
@@ -302,8 +304,8 @@ object Tree {
     }
   }
 
-  private def _insert_record_fields(node: TreeBuilderNode, record: Record): Either[String, Unit] =
-    record.fields.foldLeft[Either[String, Unit]](Right(())) { (acc, field) =>
+  private def _insert_record_fields(node: TreeBuilderNode, record: Record): Either[Vector[Descriptor.Facet], Unit] =
+    record.fields.foldLeft[Either[Vector[Descriptor.Facet], Unit]](Right(())) { (acc, field) =>
       acc.flatMap { _ =>
         field.value match {
           case Field.Value.Single(v) =>
@@ -312,8 +314,8 @@ object Tree {
       }
     }
 
-  private def _conflict_message(segments: Vector[String]): String =
-    s"conflict while promoting record path '${segments.mkString("/")}'"
+  private def _conflict_facets(segments: Vector[String]): Vector[Descriptor.Facet] =
+    Vector(Descriptor.Facet.FieldPath(segments.mkString("/")), Descriptor.Facet.Deviation(DeviationKind.Duplicate))
 
   /*
    * Tree -> Record

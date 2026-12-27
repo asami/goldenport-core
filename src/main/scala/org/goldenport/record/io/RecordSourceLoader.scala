@@ -9,6 +9,8 @@ import com.fasterxml.jackson.dataformat.toml.TomlFactory
 import org.goldenport.Consequence
 import org.goldenport.record.{Record, RecordDecoder as TypedRecordDecoder, RecordFormat}
 import org.goldenport.schema.StructuredDataHocon
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Apr.  8, 2026
@@ -25,7 +27,11 @@ object RecordSourceLoader:
   def load(path: Path): Consequence[Record] =
     formatFrom(path)
       .map(load(path, _))
-      .getOrElse(Consequence.resourceUnsupported(s"unsupported record format: ${path}"))
+      .getOrElse(Consequence.resourceUnsupported(
+        Descriptor.Facet.Name("record.format"),
+        Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+        Descriptor.Facet.Actual(path))
+      )
 
   def load(path: Path, format: RecordFormat): Consequence[Record] =
     _read(path).flatMap(load(_, format))
@@ -44,7 +50,11 @@ object RecordSourceLoader:
   def loadRecords(path: Path): Consequence[Vector[Record]] =
     formatFrom(path)
       .map(loadRecords(path, _))
-      .getOrElse(Consequence.resourceUnsupported(s"unsupported record format: ${path}"))
+      .getOrElse(Consequence.resourceUnsupported(
+        Descriptor.Facet.Name("record.format"),
+        Descriptor.Facet.Deviation(DeviationKind.NotAllowed),
+        Descriptor.Facet.Actual(path))
+      )
 
   def loadRecords(path: Path, format: RecordFormat): Consequence[Vector[Record]] =
     format match
@@ -64,7 +74,11 @@ object RecordSourceLoader:
       case RecordFormat.Csv | RecordFormat.Tsv | RecordFormat.Ltsv | RecordFormat.Lines | RecordFormat.Tsl =>
         _import_decoder.decode(content, format, RecordImportDecoder.RecordImportOptions.default).map(_.records)
       case RecordFormat.Excel =>
-        Consequence.argumentInvalid("Excel records must be loaded from bytes or a path.")
+        Consequence.argumentInvalid(
+          Descriptor.Facet.Name("record.source"),
+          Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+          Descriptor.Facet.Expected("bytes or path")
+        )
 
   def decode[T](path: Path)(using dec: TypedRecordDecoder[T]): Consequence[T] =
     load(path).flatMap(dec.fromRecord)
@@ -99,7 +113,10 @@ object RecordSourceLoader:
 
   private def _toml_value(value: Any): Consequence[Any] =
     value match
-      case null => Consequence.valueInvalid("Null TOML sequence element")
+      case null => Consequence.valueInvalid(
+        Descriptor.Facet.Name("toml.element"),
+        Descriptor.Facet.Deviation(DeviationKind.Absent)
+      )
       case map: java.util.Map[?, ?] =>
         _toml_object(map)
       case values: java.util.Collection[?] =>

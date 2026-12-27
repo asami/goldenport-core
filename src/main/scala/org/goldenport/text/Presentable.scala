@@ -11,7 +11,8 @@ import cats.data.*
  *  version Mar.  2, 2025
  *  version Oct.  3, 2025 (from Showable)
  *  version Oct.  7, 2025
- * @version Jan. 29, 2026
+ *  version Jan. 29, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 trait Presentable {
@@ -28,7 +29,7 @@ trait Presentable {
   /*
    * Sufficient short information for debug. Security blinding.
    */
-  def show: String = print                   // masked, shorter than display
+  def show: String = display                 // masked, shorter than display
 
   /*
    * Literal representation.
@@ -39,7 +40,7 @@ trait Presentable {
    * Minimal information for embedding. Security blinding.
    */
   def embed(width: Int = 16): String =
-    ??? // StringUtils.toEmbedConsole(display, width)
+    Presentable.embed(display, width)
 
   // Optional additions (defaults safe)
   def pretty: String = display               // multiline human-friendly
@@ -69,12 +70,14 @@ object Presentable {
   def display(p: Any): String = p match {
     case m: Presentable => m.display
     case m: CharSequence => m.toString
-    case m: Seq[?] => print(m)
-    case m: Set[?] => print(m)
-    case m: Map[?, ?] => print(m)
-    case m: Iterable[?] => print(m)
-    case m: NonEmptyVector[?] => print(m)
-    case m: NonEmptyList[?] => print(m)
+    case m: Seq[?] => m.map(Presentable.display).mkString(",")
+    case m: Set[?] => m.map(Presentable.display).mkString(",")
+    case m: Map[?, ?] => m.map { (k, v) =>
+      s"${Presentable.display(k)}=${Presentable.display(v)}"
+    }.mkString(",")
+    case m: Iterable[?] => m.map(Presentable.display).mkString(",")
+    case m: NonEmptyVector[?] => display(m.toVector)
+    case m: NonEmptyList[?] => display(m.toList)
 //    case m: NonEmptyChain[?] => print(m)
     case m => _default(p)
   }

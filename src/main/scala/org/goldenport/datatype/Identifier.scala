@@ -7,6 +7,8 @@ import cats.syntax.all.*
 import io.circe.{Codec, Decoder, Encoder, HCursor, Json}
 import org.goldenport.Consequence
 import org.goldenport.convert.ValueReader
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.DeviationKind
 
 /*
  * @since   Jul. 20, 2025
@@ -36,7 +38,10 @@ object Identifier {
 
   given ValueReader[Identifier] with
       def readC(v: Any): Consequence[Identifier] = Option(v) match
-        case None => Consequence.valueInvalid("Invalid Identifier value: null")
+        case None => Consequence.valueInvalid(
+          Descriptor.Facet.Name("Identifier"),
+          Descriptor.Facet.Deviation(DeviationKind.Absent)
+        )
         case Some(value) => value match
           case id: Identifier => Consequence.success(id)
           case s: String => Consequence.success(Identifier(s))

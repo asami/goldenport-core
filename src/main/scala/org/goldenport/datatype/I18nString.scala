@@ -8,7 +8,8 @@ import org.goldenport.Consequence
 import org.goldenport.context.ExecutionContext
 import org.goldenport.convert.{StringCodex, StringCodexable, StringEncoder, ValueReader}
 import org.goldenport.record.Record
-import org.goldenport.schema.XString
+import org.goldenport.observation.Descriptor
+import org.goldenport.schema.{DeviationKind, XString}
 /*
  * @since   Apr. 17, 2020
  *  version Jun.  1, 2020
@@ -73,7 +74,7 @@ case class I18nString(
 
 object I18nString {
   given Encoder[java.util.Locale] = Encoder.encodeString.contramap(_.toLanguageTag)
-  given Decoder[java.util.Locale] = Decoder.decodeString.emap(_parse_locale_tag)
+  given Decoder[java.util.Locale] = Decoder.decodeString.emap(tag => _parse_locale_tag(tag).left.map(Descriptor(_).display))
 
   given Encoder[I18nString] = Encoder.instance { p =>
     Json.obj(
@@ -89,7 +90,7 @@ object I18nString {
         case Some(x) =>
           val entries = NonEmptyVector(x, xs.tail)
           _validate_entries(entries, None)
-            .left.map(message => io.circe.DecodingFailure(message, c.history))
+            .left.map(facets => io.circe.DecodingFailure(Descriptor(facets).display, c.history))
             .map(_ => I18nString(entries))
         case None => Left(io.circe.DecodingFailure("entries must be non-empty", c.history))
       }
@@ -129,7 +130,10 @@ object I18nString {
       else if (p.startsWith("{"))
         parse(p).flatMap(_.as[I18nString]) match {
           case Right(s) => _create(s.entries, ctx.i18n.allowedLocales)
-          case Left(e) => Consequence.valueFormatError(e.getMessage)
+          case Left(e) => Consequence.valueFormatError(
+            Descriptor.Facet.Name("I18nString"),
+            Descriptor.Facet.Deviation(DeviationKind.FormatMismatch)
+          )
         }
       else
         _create(NonEmptyVector.one(ctx.locale -> p), ctx.i18n.allowedLocales)
@@ -180,7 +184,10 @@ object I18nString {
       p.toJsonStringC.flatMap { encoded =>
         parse(encoded).flatMap(_.as[I18nString]) match {
           case Right(value) => _create(value.entries, allowedlocales)
-          case Left(e) => Consequence.valueFormatError(e.getMessage)
+          case Left(e) => Consequence.valueFormatError(
+            Descriptor.Facet.Name("I18nString"),
+            Descriptor.Facet.Deviation(DeviationKind.FormatMismatch)
+          )
         }
       }
     else {
@@ -189,7 +196,7 @@ object I18nString {
           case value: String =>
             _parse_locale_tag(field.key) match {
               case Right(locale) => Consequence.success(locale -> value)
-              case Left(message) => Consequence.valueFormatError(message)
+              case Left(facets) => Consequence.valueFormatError(facets.head, facets.tail*)
             }
           case value =>
             Consequence.valueInvalid(value, XString)
@@ -209,29 +216,29 @@ object I18nString {
   ): Consequence[I18nString] =
     _validate_entries(entries, allowedlocales) match {
       case Right(_) => Consequence.success(I18nString(entries))
-      case Left(message) => Consequence.valueInvalid(message)
+      case Left(facets) => Consequence.valueInvalid(facets.head, facets.tail*)
     }
 
   private def _validate_entries(
     entries: NonEmptyVector[(java.util.Locale, String)],
     allowedlocales: Option[Set[java.util.Locale]]
-  ): Either[String, Unit] = {
+  ): Either[Vector[Descriptor.Facet], Unit] = {
     val locales = entries.toVector.map(_._1)
     val nullindex = locales.indexWhere(_ == null)
     if (nullindex >= 0)
-      Left(s"locale must not be null at entry $nullindex")
+      Left(_locale_error(DeviationKind.Absent, Descriptor.Facet.FieldPath(s"entries[$nullindex]")))
     else {
       val duplicatelocales = locales.groupBy(identity).collect {
         case (locale, xs) if xs.sizeIs > 1 => locale.toLanguageTag
       }.toVector.sorted
       if (duplicatelocales.nonEmpty)
-        Left(s"duplicate locale entries: ${duplicatelocales.mkString(", ")}")
+        Left(_locale_error(DeviationKind.Duplicate, Descriptor.Facet.Actual(duplicatelocales)))
       else
         allowedlocales match {
           case Some(allowed) =>
             val unsupported = locales.filterNot(allowed).map(_.toLanguageTag).distinct.sorted
             if (unsupported.nonEmpty)
-              Left(s"locale entries are not allowed: ${unsupported.mkString(", ")}")
+              Left(_locale_error(DeviationKind.NotAllowed, Descriptor.Facet.Actual(unsupported)))
             else
               Right(())
           case None => Right(())
@@ -239,18 +246,21 @@ object I18nString {
     }
   }
 
-  private def _parse_locale_tag(tag: String): Either[String, java.util.Locale] =
+  private def _parse_locale_tag(tag: String): Either[Vector[Descriptor.Facet], java.util.Locale] =
     try {
       if (tag == null || tag.isEmpty)
-        Left("locale tag must not be empty")
+        Left(_locale_error(DeviationKind.Empty))
       else
         Right(new java.util.Locale.Builder().setLanguageTag(tag).build())
     } catch {
-      case _: java.util.IllformedLocaleException => Left(s"invalid BCP 47 locale tag: $tag")
+      case _: java.util.IllformedLocaleException => Left(_locale_error(DeviationKind.FormatMismatch, Descriptor.Facet.Expected("BCP 47 language tag"), Descriptor.Facet.Actual(Confidential(tag))))
     }
 
+  private def _locale_error(kind: DeviationKind, facets: Descriptor.Facet*): Vector[Descriptor.Facet] =
+    Vector(Descriptor.Facet.Name("locale"), Descriptor.Facet.Deviation(kind)) ++ facets
+
   private def _require_valid(entries: NonEmptyVector[(java.util.Locale, String)]): Unit =
-    _validate_entries(entries, None).fold(message => throw new IllegalArgumentException(message), identity)
+    _validate_entries(entries, None).fold(facets => throw new IllegalArgumentException(Descriptor(facets).display), identity)
 
   private def _escape_plain(p: String): String =
     if (p.startsWith("{")) s"""\\$p""" else p

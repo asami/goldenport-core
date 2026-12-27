@@ -15,7 +15,8 @@ import org.goldenport.record.Record
  *  version Mar. 10, 2026
  *  version Apr.  8, 2026
  *  version Apr. 14, 2026
- * @version May. 11, 2026
+ *  version May. 11, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 object Failures {
@@ -161,11 +162,13 @@ object Failures {
       pos
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   inline def valueInvalid(
     message: String
   ): Consequence.Failure[Nothing] =
     valueInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def valueInvalid(
     message: String,
     pos: SourcePosition
@@ -176,11 +179,13 @@ object Failures {
       pos
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   inline def valueFormatError(
     message: String
   ): Consequence.Failure[Nothing] =
     valueFormatError(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def valueFormatError(
     message: String,
     pos: SourcePosition
@@ -191,11 +196,13 @@ object Failures {
       pos
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   inline def configurationInvalid(
     message: String
   ): Consequence.Failure[Nothing] =
     configurationInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def configurationInvalid(
     message: String,
     pos: SourcePosition
@@ -206,11 +213,13 @@ object Failures {
       pos
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   inline def resourceUnsupported(
     message: String
   ): Consequence.Failure[Nothing] =
     resourceUnsupported(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def resourceUnsupported(
     message: String,
     pos: SourcePosition
@@ -221,11 +230,13 @@ object Failures {
       pos
     )
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   inline def protocolInvalid(
     message: String
   ): Consequence.Failure[Nothing] =
     protocolInvalid(message, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   def protocolInvalid(
     message: String,
     pos: SourcePosition
@@ -241,6 +252,7 @@ object Failures {
   ): Consequence.Failure[Nothing] =
     componentInvalid(facets, SourcePositionMacro.position())
 
+  @deprecated("Describe the error with facets instead of a message.", "Dec. 25, 2026")
   inline def componentInvalid(
     message: String
   ): Consequence.Failure[Nothing] =

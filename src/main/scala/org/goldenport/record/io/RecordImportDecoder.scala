@@ -10,11 +10,13 @@ import org.apache.poi.ss.usermodel.{DataFormatter, WorkbookFactory}
 import org.goldenport.Consequence
 import org.goldenport.record.{Record, RecordFormat}
 import org.goldenport.schema.*
+import org.goldenport.observation.Descriptor
 
 /*
  * @since   May. 24, 2026
  *  version Jul. 21, 2026
- * @version Oct. 18, 2026
+ *  version Oct. 18, 2026
+ * @version Dec. 25, 2026
  * @author  ASAMI, Tomoharu
  */
 final class RecordImportDecoder(
@@ -42,7 +44,11 @@ final class RecordImportDecoder(
       case RecordImportFormat.Toml => RecordSourceLoader.load(text, RecordFormat.Toml).map(x => _shape(Vector(x), RecordImportFormat.Toml, options, Vector.empty, Record.empty))
       case RecordImportFormat.Properties => _decode_properties_records(text).map(_shape(_, RecordImportFormat.Properties, options, Vector.empty, Record.empty))
       case RecordImportFormat.Tsl => _decoder.tslRecords(text).map(_shape(_, RecordImportFormat.Tsl, options, Vector.empty, Record.empty))
-      case RecordImportFormat.Excel => Consequence.argumentInvalid("Excel import requires decodeBytes or decodePath.")
+      case RecordImportFormat.Excel => Consequence.argumentInvalid(
+        Descriptor.Facet.Name("record.source"),
+        Descriptor.Facet.Deviation(DeviationKind.TypeMismatch),
+        Descriptor.Facet.Expected("bytes or path")
+      )
     }
 
   def decode(
@@ -205,7 +211,7 @@ final class RecordImportDecoder(
   ): Option[(String, Any)] = {
     val idx = value.indexOf(':')
     if (idx <= 0)
-      throw new IllegalArgumentException(s"Malformed LTSV field at row $row: $value")
+      throw new IllegalArgumentException(s"Malformed LTSV field at row $row")
     else {
       val key = value.substring(0, idx).trim
       val body = value.substring(idx + 1).trim
