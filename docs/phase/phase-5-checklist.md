@@ -18,7 +18,9 @@ Stage Status:
       value in this type does not appear in `display`, `show`, `log`, a Record or JSON of
       a facet, a collection or a Conclusion. JSON output is not an error record. Errors
       that carry such values are structured errors. `Facet.Definitions` identifies a
-      definition by UniversalId, path and version.
+      definition by UniversalId, path and version. A Conclusion keeps parallel errors
+      side by side (`parallel`), gives all errors to present (`errors`), and gives the
+      errors that a later one overwrote (`overwritten`). `operationInvalid` takes facets.
 
 ## Stage: Producer delivery
 

@@ -20,7 +20,8 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
   for definitions is part of CORE-11.
 - Confidential values in structured errors: a type that masks a value, and output of
   facets, collections and Records that keeps the masking (CORE-11). This stage is
-  independent and goes first.
+  independent and goes first. It also lets a Conclusion present parallel errors side by
+  side, apart from errors that a later one overwrote.
 - The wording of the Observation specification and the Conclusion reference.
 
 ## Outside this Phase
@@ -28,7 +29,8 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
 - Rules, Facts, the outcomes *not matched* and *unknown*, and the Conclusion for each kind
   of rule. CNCF owns them.
 - The conversion of a negative value into a failure. The consumer owns it.
-- Changes to the structure of Consequence or Conclusion, to existing values and codes, or
+- Changes to the structure of Consequence, or of Conclusion beyond the parallel errors of
+  CORE-11, to existing values and codes, or
   to the meaning of failures. The masking changes the text output of a failure
   that holds a confidential value.
 - Joining the Conclusions of several Determinations.
@@ -37,7 +39,7 @@ and through it Cozy Phase 99 and `textus-fact-lens` Phase 1.
 
 CORE-11 depends on no other item, on no CNCF Phase and on no rule type. It can be
 implemented and released before the rest. [PR 2](https://github.com/asami/goldenport-core/pull/2) implements it, together
-with structured errors for ranges, deviations and violated rules.
+with structured errors for ranges, deviations and violated rules, and with parallel errors.
 
 For CORE-06 to CORE-10, the owner accepts the types together with CNCF P114-04 before
 implementation. A Conclusion that holds values also needs CORE-11. Core then
