@@ -1,4 +1,4 @@
-val scala3Version = "3.3.8"
+val scala3Version = "3.9.0"
 
 // Qualify only the collection API and its usage specification under the
 // selected compiler policy; legacy Core sources retain their existing options.
@@ -11,7 +11,7 @@ lazy val root = project
   .settings(
     organization := "org.goldenport",
     name := "goldenport-core",
-    version := "0.4.3",
+    version := "1.0.0",
 
     scalaVersion := scala3Version,
     Compile / scalacOptions ++= Seq("-release:17", "-deprecation"),
@@ -22,32 +22,44 @@ lazy val root = project
     ),
     CollectionStrict / dependencyClasspath := (Test / dependencyClasspath).value,
     CollectionStrict / scalacOptions := Seq(
-      "-release:17", "-language:strictEquality", "-Yexplicit-nulls", "-Ysafe-init",
+      "-release:17", "-language:strictEquality", "-Yexplicit-nulls", "-Wsafe-init",
       "-Wvalue-discard", "-Wnonunit-statement", "-Wunused:imports,privates,locals",
       "-unchecked", "-deprecation", "-feature", "-Werror"
     ),
     Test / compile := ((Test / compile) dependsOn (CollectionStrict / compile)).value,
 
     libraryDependencies += "com.novocode" % "junit-interface" % "0.11" % "test",
-    libraryDependencies += "org.typelevel" %% "cats-core" % "2.7.0",
-    libraryDependencies += "org.typelevel" %% "cats-kernel-laws" % "2.7.0",
-    libraryDependencies += "org.typelevel" %% "cats-free" % "2.7.0",
-    libraryDependencies += "org.typelevel" %% "cats-effect" % "3.3.0",
+    libraryDependencies += "org.typelevel" %% "cats-core" % "2.13.0",
+    libraryDependencies += "org.typelevel" %% "cats-kernel-laws" % "2.13.0",
+    libraryDependencies += "org.typelevel" %% "cats-free" % "2.13.0",
+    libraryDependencies += "org.typelevel" %% "cats-effect" % "3.7.2",
     libraryDependencies += "org.typelevel" %% "kittens" % "3.5.0",
-    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.10",
-    libraryDependencies += "org.typelevel" %% "cats-testkit" % "2.7.0" % "test",
-    libraryDependencies += "org.typelevel" %% "discipline-core" % "1.3.0" % "test",
-    libraryDependencies += "org.typelevel" %% "discipline-scalatest" % "2.1.5" % "test",
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20",
+    libraryDependencies += "org.typelevel" %% "cats-testkit" % "2.13.0" % "test",
+    libraryDependencies += "org.typelevel" %% "discipline-core" % "1.7.0" % "test",
+    libraryDependencies += "org.typelevel" %% "discipline-scalatest" % "2.3.0" % "test",
     libraryDependencies += "org.typelevel" %% "spire" % "0.18.0",
-    libraryDependencies += "io.circe" %% "circe-core" % "0.14.3",
-    libraryDependencies += "io.circe" %% "circe-generic" % "0.14.3",
-    libraryDependencies += "io.circe" %% "circe-parser" % "0.14.3",
-    libraryDependencies += "com.typesafe" % "config" % "1.4.3",
-    libraryDependencies += "org.yaml" % "snakeyaml" % "2.1",
-    libraryDependencies += "com.fasterxml.jackson.dataformat" % "jackson-dataformat-toml" % "2.15.2",
-    libraryDependencies += "org.apache.poi" % "poi-ooxml" % "5.2.5",
+    libraryDependencies += "io.circe" %% "circe-core" % "0.14.17",
+    libraryDependencies += "io.circe" %% "circe-generic" % "0.14.17",
+    libraryDependencies += "io.circe" %% "circe-parser" % "0.14.17",
+    libraryDependencies += "com.typesafe" % "config" % "1.4.10",
+    libraryDependencies += "org.yaml" % "snakeyaml" % "2.7",
+    libraryDependencies += "com.fasterxml.jackson.dataformat" % "jackson-dataformat-toml" % "2.23.1",
+    libraryDependencies += "org.apache.poi" % "poi-ooxml" % "6.0.1",
     // Test-only bridge for POI's Log4j API; consumers retain ownership of the logging backend.
-    libraryDependencies += "org.apache.logging.log4j" % "log4j-to-jul" % "2.21.1" % Test,
+    libraryDependencies += "org.apache.logging.log4j" % "log4j-to-jul" % "2.26.1" % Test,
+    // Phase 127 release baseline for dependencies otherwise selected transitively.
+    libraryDependencies ++= Seq(
+      "org.apache.commons" % "commons-lang3" % "3.22.0",
+      "org.scala-lang.modules" %% "scala-xml" % "2.5.0",
+      "org.scalacheck" %% "scalacheck" % "1.20.0",
+      "org.typelevel" %% "algebra" % "2.13.0",
+      "org.typelevel" %% "cats-mtl" % "1.7.0",
+      "org.typelevel" %% "shapeless3-deriving" % "3.6.0",
+      "junit" % "junit" % "4.13.2" % Test,
+      "org.hamcrest" % "hamcrest-core" % "3.0" % Test,
+      "org.scalatestplus" %% "scalacheck-1-18" % "3.2.19.0" % Test
+    ),
     publishMavenStyle := true,
     Compile / packageDoc / publishArtifact := false,
 
